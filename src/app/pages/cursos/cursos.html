@@ -1,142 +1,126 @@
 <div class="courses-page">
-
   <app-sidebar></app-sidebar>
 
   <main class="courses-main">
-
     <div class="courses-content">
 
-      <section class="page-header">
+      <header class="page-header">
+        <span class="page-eyebrow">GESTIÓN ACADÉMICA</span>
+        <h2>Cursos</h2>
+        <p>Organiza y administra los cursos correspondientes a cada grado.</p>
+      </header>
 
-        <div>
-
-          <h2>
-            Cursos
-          </h2>
-
-          <p>
-            Administre los cursos correspondientes a cada grado.
-          </p>
-
+      @if (error) {
+        <div class="error-message" role="alert">
+          {{ error }}
         </div>
+      }
 
-      </section>
+      <!-- SELECCIÓN DE GRADO -->
+      @if (!grado) {
+        <section class="grades-panel">
+          <div class="section-heading">
+            <div>
+              <h3>Grados de primaria</h3>
+              <p>Selecciona un grado para visualizar sus cursos.</p>
+            </div>
 
+            <div class="total-count">
+              <span>{{ todosLosCursos.length }}</span>
+              <small>
+                {{ todosLosCursos.length === 1 ? 'curso registrado' : 'cursos registrados' }}
+              </small>
+            </div>
+          </div>
 
-      <!-- SELECCIONAR GRADO -->
+          @if (cargando) {
+            <div class="loading-message">Cargando cursos...</div>
+          } @else {
+            <div class="grades-grid">
+              @for (numero of gradosDisponibles; track numero) {
+                <button
+                  type="button"
+                  class="grade-card"
+                  (click)="seleccionarGrado(numero)"
+                >
+                  <div class="grade-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book preview-icon"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>
+                  </div>
 
-      <section class="selection-card">
+                  <div class="grade-info">
+                    <h4>{{ numero }}.º grado</h4>
+                    <p>{{ formatoCursos(contarCursosGrado(numero)) }}</p>
+                  </div>
 
-        <h3>
-          Seleccionar grado
-        </h3>
+                  <span class="grade-arrow">›</span>
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
 
-        <div class="form-group">
-
-          <label for="grado">
-            Grado
-          </label>
-
-          <select
-            id="grado"
-            [(ngModel)]="grado"
-            (change)="cambiarGrado()"
-          >
-
-            <option value="">
-              Seleccionar grado
-            </option>
-
-            <option value="1">
-              1.º grado
-            </option>
-
-            <option value="2">
-              2.º grado
-            </option>
-
-            <option value="3">
-              3.º grado
-            </option>
-
-            <option value="4">
-              4.º grado
-            </option>
-
-            <option value="5">
-              5.º grado
-            </option>
-
-            <option value="6">
-              6.º grado
-            </option>
-
-          </select>
-
+      <!-- CURSOS DEL GRADO SELECCIONADO -->
+      @if (grado) {
+        <div class="navigation-row">
+          <button type="button" class="back-button" (click)="volverGrados()">
+            <span>←</span> Volver a grados
+          </button>
         </div>
-
-      </section>
-
-
-      <!-- CURSOS DEL GRADO -->
-
-      @if (grado !== '') {
 
         <section class="courses-card">
-
           <div class="card-header">
-
-            <div>
-
-              <h3>
-                Cursos de {{ grado }}.º grado
-              </h3>
-
-              <p>
-                {{ cursos.length }} cursos registrados
-              </p>
-
+            <div class="classroom-heading">
+              <span class="page-eyebrow">GESTIÓN DE CURSOS</span>
+              <h3>Cursos de {{ grado }}.º grado</h3>
+              <p>{{ formatoCursos(cursos.length) }} en este grado</p>
             </div>
 
             <button
               type="button"
               class="add-button"
               (click)="mostrarAgregarCurso()"
+              [disabled]="procesando"
             >
               + Agregar curso
             </button>
-
           </div>
 
+          <!-- MENSAJE DE ERROR DEL FORMULARIO -->
+          @if (errorFormulario) {
+            <div class="form-error" role="alert">
+              {{ errorFormulario }}
+            </div>
+          }
 
           <!-- AGREGAR CURSO -->
-
           @if (mostrarFormulario) {
-
             <div class="course-form">
+              <div class="form-heading">
+                <div>
+                  <h4>Registrar nuevo curso</h4>
+                  <p>Completa el nombre del curso que deseas agregar.</p>
+                </div>
+              </div>
 
               <div class="form-group">
-
-                <label for="nuevoCurso">
-                  Nombre del curso
-                </label>
-
+                <label for="nuevoCurso">Nombre del curso</label>
                 <input
                   id="nuevoCurso"
                   type="text"
                   placeholder="Ej. Inglés"
                   maxlength="100"
                   [(ngModel)]="nuevoCurso"
-                >
-
+                  (input)="errorFormulario = ''"
+                />
               </div>
 
               <div class="form-actions">
-
                 <button
                   type="button"
                   class="cancel-button"
                   (click)="cancelarAgregar()"
+                  [disabled]="procesando"
                 >
                   Cancelar
                 </button>
@@ -145,44 +129,41 @@
                   type="button"
                   class="save-button"
                   (click)="agregarCurso()"
+                  [disabled]="procesando"
                 >
-                  Guardar curso
+                  {{ procesando ? 'Guardando...' : 'Guardar curso' }}
                 </button>
-
               </div>
-
             </div>
-
           }
 
-
           <!-- EDITAR CURSO -->
-
           @if (mostrarEditar) {
-
-            <div class="course-form">
+            <div class="course-form edit-form">
+              <div class="form-heading">
+                <div>
+                  <h4>Editar curso</h4>
+                  <p>Modifica el nombre del curso seleccionado.</p>
+                </div>
+              </div>
 
               <div class="form-group">
-
-                <label for="nombreCursoEditado">
-                  Nombre del curso
-                </label>
-
+                <label for="nombreCursoEditado">Nombre del curso</label>
                 <input
                   id="nombreCursoEditado"
                   type="text"
                   maxlength="100"
                   [(ngModel)]="nombreCursoEditado"
-                >
-
+                  (input)="errorFormulario = ''"
+                />
               </div>
 
               <div class="form-actions">
-
                 <button
                   type="button"
                   class="cancel-button"
                   (click)="cancelarEditar()"
+                  [disabled]="procesando"
                 >
                   Cancelar
                 </button>
@@ -191,105 +172,121 @@
                   type="button"
                   class="save-button"
                   (click)="guardarEdicion()"
+                  [disabled]="procesando"
                 >
-                  Guardar cambios
+                  {{ procesando ? 'Guardando...' : 'Guardar cambios' }}
                 </button>
-
               </div>
-
             </div>
-
           }
 
-
-          <!-- TABLA -->
-
+          <!-- TABLA DE CURSOS -->
           <div class="table-container">
-
-            <table>
-
-              <thead>
-
-                <tr>
-
-                  <th>
-                    N.º
-                  </th>
-
-                  <th>
-                    Curso
-                  </th>
-
-                  <th>
-                    Acción
-                  </th>
-
-                </tr>
-
-              </thead>
-
-              <tbody>
-
-                @for (curso of cursos; track curso.id) {
-
+            @if (cargando) {
+              <div class="loading-message">Cargando cursos...</div>
+            } @else if (cursos.length > 0) {
+              <table>
+                <thead>
                   <tr>
-
-                    <td>
-                      {{ $index + 1 }}
-                    </td>
-
-                    <td>
-                      {{ curso.nombre }}
-                    </td>
-
-                    <td>
-
-                      <div class="action-buttons">
-
-                        <button
-                          type="button"
-                          class="edit-button"
-                          (click)="mostrarEditarCurso(curso.id)"
-                        >
-                          Editar
-                        </button>
-
-                        <button
-                          type="button"
-                          class="delete-button"
-                          (click)="eliminarCurso(curso.id)"
-                        >
-                          Eliminar
-                        </button>
-
-                      </div>
-
-                    </td>
-
+                    <th>N.º</th>
+                    <th>Curso</th>
+                    <th class="actions-heading">Acciones</th>
                   </tr>
+                </thead>
 
-                }
+                <tbody>
+                  @for (curso of cursos; track curso.id; let i = $index) {
+                    <tr>
+                      <td>{{ i + 1 }}</td>
+                      <td class="course-name">{{ curso.nombre }}</td>
+                      <td>
+                        <div class="action-buttons">
+                          <button
+                            type="button"
+                            class="edit-button"
+                            (click)="mostrarEditarCurso(curso.id)"
+                            [disabled]="procesando"
+                          >
+                            Editar
+                          </button>
 
-              </tbody>
-
-            </table>
-
-            @if (cursos.length === 0) {
-
-              <div class="no-results">
-                No hay cursos registrados para este grado.
+                          <button
+                            type="button"
+                            class="delete-button"
+                            (click)="eliminarCurso(curso.id)"
+                            [disabled]="procesando"
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
+                    <path d="M4 6h16M8 9h8M8 12h5" />
+                  </svg>
+                </div>
+                <h4>No hay cursos registrados</h4>
+                <p>Este grado todavía no tiene cursos. Puedes agregarlos con el botón superior.</p>
               </div>
-
             }
-
           </div>
-
         </section>
-
       }
 
     </div>
-
   </main>
 
+  <!-- MODAL PERSONALIZADO PARA ELIMINAR -->
+  @if (cursoPendienteEliminar) {
+    <div class="modal-backdrop" (click)="cancelarEliminar()">
+      <section
+        class="confirm-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deleteCourseTitle"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 14h11l1-14M9 7V4h6v3" />
+          </svg>
+        </div>
+
+        <h3 id="deleteCourseTitle">¿Estás seguro?</h3>
+
+        <p>
+          Se eliminará el curso
+          <strong>{{ cursoPendienteEliminar.nombre }}</strong>.
+          Esta acción no se puede deshacer.
+        </p>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="cancelarEliminar()"
+            [disabled]="procesando"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="confirm-delete-button"
+            (click)="confirmarEliminar()"
+            [disabled]="procesando"
+          >
+            {{ procesando ? 'Eliminando...' : 'Sí, eliminar' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
 </div>
