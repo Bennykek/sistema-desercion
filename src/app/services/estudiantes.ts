@@ -1,3 +1,4 @@
+
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -23,39 +24,46 @@ interface EstudianteAPI {
   created_at?: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
-export class EstudiantesService {
+export interface ResultadoPrediccion {
+  mensaje: string;
+  estudiante_id: number;
+  riesgo: string;
+  confianza: {
+    Alto: number;
+    Bajo: number;
+    Medio: number;
+  };
+  indicadores: {
+    asistencia: number;
+    promedio: number;
+    cursos_desaprobados: number;
+    observaciones: number;
+  };
+}
 
+@Injectable({ providedIn: 'root' })
+export class EstudiantesService {
   private apiUrl = 'http://127.0.0.1:8000';
 
-  constructor(
-    private http: HttpClient
-  ) {}
+  constructor(private http: HttpClient) {}
 
-  obtenerEstudiantes(): Observable<Estudiante[]> {
-
-    return this.http
-      .get<EstudianteAPI[]>(
-        `${this.apiUrl}/estudiantes`
-      )
-      .pipe(
-        map(estudiantes =>
-          estudiantes.map(estudiante => ({
-            id: estudiante.id,
-            numeroOrden: estudiante.numero_orden,
-            nombres: estudiante.nombres,
-            apellidos: estudiante.apellidos,
-            grado: estudiante.grado,
-            seccion: estudiante.seccion,
-            riesgo: estudiante.riesgo
-          }))
-        )
-      );
-
+  private adaptar(estudiante: EstudianteAPI): Estudiante {
+    return {
+      id: estudiante.id,
+      numeroOrden: estudiante.numero_orden,
+      nombres: estudiante.nombres,
+      apellidos: estudiante.apellidos,
+      grado: estudiante.grado,
+      seccion: estudiante.seccion,
+      riesgo: estudiante.riesgo
+    };
   }
 
+  obtenerEstudiantes(): Observable<Estudiante[]> {
+    return this.http.get<EstudianteAPI[]>(`${this.apiUrl}/estudiantes`).pipe(
+      map(estudiantes => estudiantes.map(e => this.adaptar(e)))
+    );
+  }
 
   agregarEstudiante(
     numeroOrden: number,
@@ -64,32 +72,14 @@ export class EstudiantesService {
     grado: string,
     seccion: string
   ): Observable<Estudiante> {
-
-    return this.http
-      .post<EstudianteAPI>(
-        `${this.apiUrl}/estudiantes`,
-        {
-          numero_orden: numeroOrden,
-          nombres,
-          apellidos,
-          grado,
-          seccion
-        }
-      )
-      .pipe(
-        map(estudiante => ({
-          id: estudiante.id,
-          numeroOrden: estudiante.numero_orden,
-          nombres: estudiante.nombres,
-          apellidos: estudiante.apellidos,
-          grado: estudiante.grado,
-          seccion: estudiante.seccion,
-          riesgo: estudiante.riesgo
-        }))
-      );
-
+    return this.http.post<EstudianteAPI>(`${this.apiUrl}/estudiantes`, {
+      numero_orden: numeroOrden,
+      nombres,
+      apellidos,
+      grado,
+      seccion
+    }).pipe(map(e => this.adaptar(e)));
   }
-
 
   editarEstudiante(
     id: number,
@@ -99,41 +89,25 @@ export class EstudiantesService {
     grado: string,
     seccion: string
   ): Observable<Estudiante> {
-
-    return this.http
-      .put<EstudianteAPI>(
-        `${this.apiUrl}/estudiantes/${id}`,
-        {
-          numero_orden: numeroOrden,
-          nombres,
-          apellidos,
-          grado,
-          seccion
-        }
-      )
-      .pipe(
-        map(estudiante => ({
-          id: estudiante.id,
-          numeroOrden: estudiante.numero_orden,
-          nombres: estudiante.nombres,
-          apellidos: estudiante.apellidos,
-          grado: estudiante.grado,
-          seccion: estudiante.seccion,
-          riesgo: estudiante.riesgo
-        }))
-      );
-
+    return this.http.put<EstudianteAPI>(`${this.apiUrl}/estudiantes/${id}`, {
+      numero_orden: numeroOrden,
+      nombres,
+      apellidos,
+      grado,
+      seccion
+    }).pipe(map(e => this.adaptar(e)));
   }
 
-
-  eliminarEstudiante(
-    id: number
-  ): Observable<{ mensaje: string }> {
-
+  eliminarEstudiante(id: number): Observable<{ mensaje: string }> {
     return this.http.delete<{ mensaje: string }>(
       `${this.apiUrl}/estudiantes/${id}`
     );
-
   }
 
+  analizarRiesgo(id: number): Observable<ResultadoPrediccion> {
+    return this.http.post<ResultadoPrediccion>(
+      `${this.apiUrl}/machine-learning/predecir/${id}`,
+      {}
+    );
+  }
 }

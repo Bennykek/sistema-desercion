@@ -1,5 +1,5 @@
-<aside class="sidebar">
 
+<aside class="sidebar">
   <div class="sidebar-header">
     <img
       src="logo-mercedes.png"
@@ -13,55 +13,31 @@
   </div>
 
   <nav class="sidebar-menu">
-
-    <button
-      type="button"
-      class="menu-item"
-      (click)="irInicio()"
-    >
-      <span class="menu-icon">⌂</span>
+    <button type="button" class="menu-item" (click)="irInicio()">
+      <img src="inicioicono.webp" alt="" class="menu-icon">
       <span>Inicio</span>
     </button>
 
-    <button
-      type="button"
-      class="menu-item"
-      (click)="irEstudiantes()"
-    >
-      <span class="menu-icon">👩‍🎓</span>
+    <button type="button" class="menu-item" (click)="irEstudiantes()">
+      <img src="estudiantesicono.webp" alt="" class="menu-icon">
       <span>Estudiantes</span>
     </button>
 
-    <button
-      type="button"
-      class="menu-item"
-      (click)="irSeguimiento()"
-    >
-      <span class="menu-icon">▣</span>
+    <button type="button" class="menu-item" (click)="irSeguimiento()">
+      <img src="seguimientosicono.webp" alt="" class="menu-icon">
       <span>Seguimiento</span>
     </button>
 
-    <button
-      type="button"
-      class="menu-item"
-      (click)="irCursos()"
-    >
-      <span class="menu-icon">▤</span>
+    <button type="button" class="menu-item" (click)="irCursos()">
+      <img src="cursosicono.webp" alt="" class="menu-icon">
       <span>Cursos</span>
     </button>
-
-
   </nav>
 
   <div class="sidebar-footer">
-    <button
-      type="button"
-      class="logout-item"
-      (click)="cerrarSesion()"
-    >
-      <span class="menu-icon">↪</span>
+    <button type="button" class="logout-item" (click)="cerrarSesion()">
+      <span class="logout-icon" aria-hidden="true">↪</span>
       <span>Cerrar sesión</span>
     </button>
   </div>
-
 </aside>

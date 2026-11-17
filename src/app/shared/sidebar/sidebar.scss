@@ -1,13 +1,13 @@
+
 .sidebar {
   width: 250px;
   height: 100vh;
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
   background: #1e3a8a;
-  color: #ffffff;
+  color: #fff;
   box-sizing: border-box;
 }
 
@@ -54,29 +54,28 @@
   display: flex;
   align-items: center;
   gap: 13px;
-  border: none;
+  border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #ffffff;
+  color: inherit;
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition: background 0.2s ease;
-}
 
-.menu-item:hover,
-.logout-item:hover {
-  background: rgba(255, 255, 255, 0.12);
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
 }
 
 .menu-icon {
-  width: 22px;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 17px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  object-fit: contain;
+  display: block;
 }
 
 .sidebar-footer {
@@ -84,6 +83,12 @@
   border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-.logout-item {
-  color: #ffffff;
+.logout-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 20px;
 }
