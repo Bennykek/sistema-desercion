@@ -101,7 +101,9 @@ export class Seguimiento implements OnInit {
     this.route.queryParams.subscribe(params => {
       this.grado = params['grado'] || '';
       this.seccion = params['seccion'] || '';
-      this.estudianteId = params['estudiante'] ? Number(params['estudiante']) : null;
+      this.estudianteId = params['estudiante']
+        ? Number(params['estudiante'])
+        : null;
 
       this.estudianteSeleccionada = null;
       this.error = '';
@@ -142,7 +144,7 @@ export class Seguimiento implements OnInit {
     return grado.trim().match(/\d+/)?.[0] ?? grado.trim().toLowerCase();
   }
 
-  // SELECCIÓN DE GRADOS Y SECCIONES
+  // GRADOS Y SECCIONES
 
   get seccionesDisponibles(): string[] {
     return [...new Set(
@@ -317,6 +319,7 @@ export class Seguimiento implements OnInit {
         this.errorRiesgo = typeof error.error?.detail === 'string'
           ? error.error.detail
           : 'No se pudo realizar el análisis. Verifica que existan notas y asistencias registradas.';
+
         this.analizandoRiesgo = false;
         this.actualizarVista();
       }
@@ -325,9 +328,12 @@ export class Seguimiento implements OnInit {
 
   obtenerConfianzaRiesgo(): number {
     if (!this.resultadoRiesgo) return 0;
+
     const nivel = this.resultadoRiesgo.riesgo;
     if (nivel !== 'Bajo' && nivel !== 'Medio' && nivel !== 'Alto') return 0;
-    return this.resultadoRiesgo.confianza[nivel];
+
+    const confianza = this.resultadoRiesgo.confianza[nivel];
+    return confianza <= 1 ? confianza * 100 : confianza;
   }
 
   cerrarModalRiesgo(): void {
@@ -335,11 +341,15 @@ export class Seguimiento implements OnInit {
     this.actualizarVista();
   }
 
-  // ASISTENCIA
+  // ASISTENCIAS
 
   get porcentajeAsistencia(): number {
     if (!this.asistencias.length) return 0;
-    const presentes = this.asistencias.filter(a => a.estado === 'Asistió').length;
+
+    const presentes = this.asistencias.filter(
+      a => a.estado === 'Asistió'
+    ).length;
+
     return Math.round(presentes / this.asistencias.length * 100);
   }
 
@@ -361,9 +371,10 @@ export class Seguimiento implements OnInit {
 
     this.asistenciasService.obtenerAsistencias(this.estudianteId).subscribe({
       next: asistencias => {
-        this.asistencias = [...asistencias].sort((a, b) =>
-          b.fecha.localeCompare(a.fecha)
+        this.asistencias = [...asistencias].sort(
+          (a, b) => b.fecha.localeCompare(a.fecha)
         );
+
         this.cargandoAsistencias = false;
         this.actualizarVista();
       },
@@ -381,6 +392,7 @@ export class Seguimiento implements OnInit {
       this.errorAsistencia = 'Selecciona una estudiante antes de registrar asistencia.';
       return;
     }
+
     if (!this.fechaAsistencia) {
       this.errorAsistencia = 'Selecciona una fecha para la asistencia.';
       return;
@@ -401,7 +413,10 @@ export class Seguimiento implements OnInit {
       next: asistencia => {
         this.asistencias = [
           asistencia,
-          ...this.asistencias.filter(a => a.fecha !== asistencia.fecha)
+          ...this.asistencias.filter(a =>
+            a.fecha !== asistencia.fecha ||
+            a.semestre !== asistencia.semestre
+          )
         ].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
         this.observacionAsistencia = '';
@@ -420,6 +435,7 @@ export class Seguimiento implements OnInit {
 
   eliminarAsistencia(asistencia: Asistencia): void {
     if (this.estudianteId === null) return;
+
     this.tipoEliminacion = 'asistencia';
     this.asistenciaPendiente = asistencia;
     this.cursoPendiente = null;
@@ -436,10 +452,16 @@ export class Seguimiento implements OnInit {
     this.actualizarVista();
 
     this.asistenciasService.eliminarAsistencia(
-      this.estudianteId, asistencia.fecha
+      this.estudianteId,
+      asistencia.fecha,
+      asistencia.semestre
     ).subscribe({
       next: () => {
-        this.asistencias = this.asistencias.filter(a => a.fecha !== asistencia.fecha);
+        this.asistencias = this.asistencias.filter(a =>
+          a.fecha !== asistencia.fecha ||
+          a.semestre !== asistencia.semestre
+        );
+
         this.mensajeAsistencia = 'El registro de asistencia se eliminó correctamente.';
         this.finalizarEliminacion();
       },
@@ -466,6 +488,7 @@ export class Seguimiento implements OnInit {
         this.cursos = cursos
           .filter(c => this.normalizarGrado(c.grado) === grado)
           .sort((a, b) => a.nombre.localeCompare(b.nombre));
+
         this.actualizarVista();
       },
       error: error => {
@@ -494,14 +517,17 @@ export class Seguimiento implements OnInit {
     this.actualizarVista();
 
     this.notasService.obtenerNotasEstudiante(
-      this.estudianteId, this.semestreNotas
+      this.estudianteId,
+      this.semestreNotas
     ).subscribe({
       next: notas => {
         this.notas = notas;
         this.calificacionesEdicion = {};
+
         for (const nota of notas) {
           this.calificacionesEdicion[nota.cursoId] = nota.calificacion;
         }
+
         this.cargandoNotas = false;
         this.actualizarVista();
       },
@@ -527,9 +553,13 @@ export class Seguimiento implements OnInit {
     }
 
     const calificacion = this.calificacionesEdicion[curso.id];
+
     if (
-      calificacion === null || calificacion === undefined ||
-      !Number.isFinite(calificacion) || calificacion < 0 || calificacion > 20
+      calificacion === null ||
+      calificacion === undefined ||
+      !Number.isFinite(calificacion) ||
+      calificacion < 0 ||
+      calificacion > 20
     ) {
       this.errorNotas = 'Ingresa una calificación válida entre 0 y 20.';
       return;
@@ -541,7 +571,10 @@ export class Seguimiento implements OnInit {
     this.actualizarVista();
 
     this.notasService.guardarNota(
-      this.estudianteId, curso.id, this.semestreNotas, calificacion
+      this.estudianteId,
+      curso.id,
+      this.semestreNotas,
+      calificacion
     ).subscribe({
       next: nota => {
         this.notas = [
@@ -550,6 +583,7 @@ export class Seguimiento implements OnInit {
           ),
           nota
         ];
+
         this.calificacionesEdicion[curso.id] = nota.calificacion;
         this.mensajeNotas = `La nota de ${curso.nombre} se guardó correctamente.`;
         this.guardandoNotaCurso = null;
@@ -569,7 +603,11 @@ export class Seguimiento implements OnInit {
   }
 
   eliminarNota(curso: Curso): void {
-    if (this.estudianteId === null || this.obtenerNotaCurso(curso.id) === null) return;
+    if (
+      this.estudianteId === null ||
+      this.obtenerNotaCurso(curso.id) === null
+    ) return;
+
     this.tipoEliminacion = 'nota';
     this.cursoPendiente = curso;
     this.asistenciaPendiente = null;
@@ -586,12 +624,15 @@ export class Seguimiento implements OnInit {
     this.actualizarVista();
 
     this.notasService.eliminarNota(
-      this.estudianteId, curso.id, this.semestreNotas
+      this.estudianteId,
+      curso.id,
+      this.semestreNotas
     ).subscribe({
       next: () => {
         this.notas = this.notas.filter(n =>
           n.cursoId !== curso.id || n.semestre !== this.semestreNotas
         );
+
         this.calificacionesEdicion[curso.id] = null;
         this.mensajeNotas = `La nota de ${curso.nombre} se eliminó correctamente.`;
         this.finalizarEliminacion();
@@ -618,9 +659,10 @@ export class Seguimiento implements OnInit {
 
     this.observacionesService.obtenerObservaciones(this.estudianteId).subscribe({
       next: observaciones => {
-        this.observaciones = [...observaciones].sort((a, b) =>
-          b.fecha.localeCompare(a.fecha)
+        this.observaciones = [...observaciones].sort(
+          (a, b) => b.fecha.localeCompare(a.fecha)
         );
+
         this.cargandoObservaciones = false;
         this.actualizarVista();
       },
@@ -640,6 +682,7 @@ export class Seguimiento implements OnInit {
     }
 
     const texto = this.textoObservacion.trim();
+
     if (!texto) {
       this.errorObservaciones = 'Escribe una observación antes de guardarla.';
       return;
@@ -650,7 +693,10 @@ export class Seguimiento implements OnInit {
     this.mensajeObservaciones = '';
     this.actualizarVista();
 
-    this.observacionesService.registrarObservacion(this.estudianteId, texto).subscribe({
+    this.observacionesService.registrarObservacion(
+      this.estudianteId,
+      texto
+    ).subscribe({
       next: observacion => {
         this.observaciones = [
           observacion,
@@ -673,6 +719,7 @@ export class Seguimiento implements OnInit {
 
   eliminarObservacion(observacion: Observacion): void {
     if (this.estudianteId === null) return;
+
     this.tipoEliminacion = 'observacion';
     this.observacionPendiente = observacion;
     this.asistenciaPendiente = null;
@@ -688,7 +735,10 @@ export class Seguimiento implements OnInit {
 
     this.observacionesService.eliminarObservacion(observacion.id).subscribe({
       next: () => {
-        this.observaciones = this.observaciones.filter(o => o.id !== observacion.id);
+        this.observaciones = this.observaciones.filter(
+          o => o.id !== observacion.id
+        );
+
         this.mensajeObservaciones = 'La observación se eliminó correctamente.';
         this.finalizarEliminacion();
       },
@@ -704,6 +754,7 @@ export class Seguimiento implements OnInit {
 
   cancelarEliminacion(): void {
     if (this.eliminandoRegistro) return;
+
     this.confirmacionAbierta = false;
     this.tipoEliminacion = null;
     this.asistenciaPendiente = null;
@@ -719,7 +770,10 @@ export class Seguimiento implements OnInit {
       this.confirmarEliminarAsistencia(this.asistenciaPendiente);
     } else if (this.tipoEliminacion === 'nota' && this.cursoPendiente) {
       this.confirmarEliminarNota(this.cursoPendiente);
-    } else if (this.tipoEliminacion === 'observacion' && this.observacionPendiente) {
+    } else if (
+      this.tipoEliminacion === 'observacion' &&
+      this.observacionPendiente
+    ) {
       this.confirmarEliminarObservacion(this.observacionPendiente);
     }
   }

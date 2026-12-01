@@ -1,119 +1,362 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  OnInit
-} from '@angular/core';
+
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 
 import { Sidebar } from '../../shared/sidebar/sidebar';
-import {
-  EstudiantesService,
-  Estudiante
-} from '../../services/estudiantes';
+import { EstudiantesService, Estudiante } from '../../services/estudiantes';
+import { AsistenciasService, Asistencia } from '../../services/asistencias';
+import { NotasService, Nota } from '../../services/notas';
+
+interface DatosEstudiante {
+  estudiante: Estudiante;
+  asistencias: Asistencia[];
+  notas: Nota[];
+}
+
+interface Rendimiento {
+  nombre: string;
+  promedio: number;
+  asistencia: number;
+}
 
 @Component({
   selector: 'app-inicio',
-  imports: [Sidebar],
+  imports: [Sidebar, FormsModule, DecimalPipe],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss'
 })
 export class Inicio implements OnInit {
-  totalEstudiantes = 0;
-
-  riesgoBajo = 0;
-  riesgoMedio = 0;
-  riesgoAlto = 0;
-  pendientes = 0;
+  registros: DatosEstudiante[] = [];
 
   cargando = true;
   errorCarga = false;
 
-  graficoFondo = '#e5e7eb';
+  gradoSeleccionado = 'Todos';
+  seccionSeleccionada = 'Todas';
+
+  mostrarAsistenciaEnGraficos = true;
 
   constructor(
     private estudiantesService: EstudiantesService,
-    private changeDetector: ChangeDetectorRef
+    private asistenciasService: AsistenciasService,
+    private notasService: NotasService,
+    private cd: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.cargarEstadisticas();
   }
 
-  private cargarEstadisticas(): void {
+  cargarEstadisticas(): void {
     this.cargando = true;
     this.errorCarga = false;
 
     this.estudiantesService.obtenerEstudiantes().subscribe({
-      next: (estudiantes: Estudiante[]) => {
-        this.totalEstudiantes = estudiantes.length;
+      next: estudiantes => {
+        if (!estudiantes.length) {
+          this.registros = [];
+          this.finalizarCarga();
+          return;
+        }
 
-        this.calcularRiesgos(estudiantes);
-
-        this.cargando = false;
-        this.errorCarga = false;
-
-        this.changeDetector.markForCheck();
+        forkJoin(
+          estudiantes.map(estudiante =>
+            forkJoin({
+              asistencias: this.asistenciasService
+                .obtenerAsistencias(estudiante.id)
+                .pipe(catchError(() => of([] as Asistencia[]))),
+              notas: this.notasService
+                .obtenerTodasLasNotas(estudiante.id)
+                .pipe(catchError(() => of([] as Nota[])))
+            }).pipe(map(datos => ({ estudiante, ...datos })))
+          )
+        ).subscribe({
+          next: datos => {
+            this.registros = datos;
+            this.finalizarCarga();
+          },
+          error: error => {
+            console.error('Error al cargar los datos:', error);
+            this.errorCarga = true;
+            this.finalizarCarga();
+          }
+        });
       },
-
-      error: (error: unknown) => {
-        console.error(
-          'Error al cargar las estadísticas de estudiantes:',
-          error
-        );
-
+      error: error => {
+        console.error('Error al cargar estudiantes:', error);
         this.errorCarga = true;
-        this.cargando = false;
-
-        this.changeDetector.markForCheck();
+        this.finalizarCarga();
       }
     });
   }
 
-  private calcularRiesgos(estudiantes: Estudiante[]): void {
-    this.riesgoBajo = 0;
-    this.riesgoMedio = 0;
-    this.riesgoAlto = 0;
-    this.pendientes = 0;
-
-    for (const estudiante of estudiantes) {
-      const riesgo = (estudiante.riesgo || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .trim()
-        .toLowerCase();
-
-      if (riesgo.includes('sin riesgo') || riesgo.includes('bajo')) {
-        this.riesgoBajo++;
-      } else if (riesgo.includes('medio')) {
-        this.riesgoMedio++;
-      } else if (riesgo.includes('alto')) {
-        this.riesgoAlto++;
-      } else {
-        this.pendientes++;
-      }
-    }
-
-    this.actualizarGrafico();
+  private finalizarCarga(): void {
+    this.cargando = false;
+    this.cd.markForCheck();
   }
 
-  private actualizarGrafico(): void {
-    const evaluadas =
-      this.riesgoBajo + this.riesgoMedio + this.riesgoAlto;
+  get estudiantesFiltrados(): Estudiante[] {
+    return this.registros
+      .map(r => r.estudiante)
+      .filter(e =>
+        (this.gradoSeleccionado === 'Todos' ||
+          e.grado === this.gradoSeleccionado) &&
+        (this.seccionSeleccionada === 'Todas' ||
+          e.seccion === this.seccionSeleccionada)
+      );
+  }
 
-    if (evaluadas === 0) {
-      this.graficoFondo = '#e5e7eb';
-      return;
+  get grados(): string[] {
+    return [...new Set(this.registros.map(r => r.estudiante.grado))]
+      .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  }
+
+  get secciones(): string[] {
+    return [...new Set(
+      this.registros
+        .map(r => r.estudiante)
+        .filter(e =>
+          this.gradoSeleccionado === 'Todos' ||
+          e.grado === this.gradoSeleccionado
+        )
+        .map(e => e.seccion)
+    )].sort();
+  }
+
+  cambiarGrado(): void {
+    this.seccionSeleccionada = 'Todas';
+  }
+
+normalizar(texto: string | null | undefined): string {
+    return (texto || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  private contarRiesgo(tipo: string): number {
+    return this.estudiantesFiltrados.filter(e =>
+      this.normalizar(e.riesgo).includes(tipo)
+    ).length;
+  }
+
+  get totalEstudiantes(): number {
+    return this.estudiantesFiltrados.length;
+  }
+
+  get riesgoBajo(): number {
+    return this.estudiantesFiltrados.filter(e => {
+      const riesgo = this.normalizar(e.riesgo);
+      return riesgo.includes('bajo') || riesgo.includes('sin riesgo');
+    }).length;
+  }
+
+  get riesgoMedio(): number {
+    return this.contarRiesgo('medio');
+  }
+
+  get riesgoAlto(): number {
+    return this.contarRiesgo('alto');
+  }
+
+  get pendientes(): number {
+    return Math.max(
+      0,
+      this.totalEstudiantes -
+      this.riesgoBajo -
+      this.riesgoMedio -
+      this.riesgoAlto
+    );
+  }
+
+  get totalEvaluadas(): number {
+    return this.riesgoBajo + this.riesgoMedio + this.riesgoAlto;
+  }
+
+  get alertas(): Estudiante[] {
+    return this.estudiantesFiltrados.filter(e => {
+      const riesgo = this.normalizar(e.riesgo);
+      return riesgo.includes('medio') || riesgo.includes('alto');
+    });
+  }
+
+  porcentaje(valor: number): string {
+    return this.totalEstudiantes
+      ? (valor / this.totalEstudiantes * 100).toFixed(1)
+      : '0.0';
+  }
+
+  get graficoFondo(): string {
+    if (!this.totalEstudiantes) return '#e5e7eb';
+
+    const bajo = this.riesgoBajo / this.totalEstudiantes * 100;
+    const medio = bajo + this.riesgoMedio / this.totalEstudiantes * 100;
+    const alto = medio + this.riesgoAlto / this.totalEstudiantes * 100;
+
+    return `conic-gradient(
+      #20a568 0% ${bajo}%,
+      #e7b43c ${bajo}% ${medio}%,
+      #d94b54 ${medio}% ${alto}%,
+      #a5afbd ${alto}% 100%
+    )`;
+  }
+
+  // ASISTENCIA GENERAL
+
+  private get asistenciasFiltradas(): Asistencia[] {
+    const ids = new Set(this.estudiantesFiltrados.map(e => e.id));
+
+    return this.registros
+      .filter(r => ids.has(r.estudiante.id))
+      .flatMap(r => r.asistencias);
+  }
+
+  get totalAsistencias(): number {
+    return this.asistenciasFiltradas.length;
+  }
+
+  get asistieron(): number {
+    return this.asistenciasFiltradas.filter(
+      a => this.normalizar(a.estado) === 'asistio'
+    ).length;
+  }
+
+  get inasistieron(): number {
+    return this.asistenciasFiltradas.filter(
+      a => this.normalizar(a.estado) === 'inasistio'
+    ).length;
+  }
+
+  get porcentajeAsistencia(): number {
+    return this.totalAsistencias
+      ? Math.round(this.asistieron / this.totalAsistencias * 100)
+      : 0;
+  }
+
+  get porcentajeInasistencia(): number {
+    return this.totalAsistencias
+      ? Math.round(this.inasistieron / this.totalAsistencias * 100)
+      : 0;
+  }
+
+  // CALIFICACIONES
+
+  get notasFiltradas(): Nota[] {
+    const ids = new Set(this.estudiantesFiltrados.map(e => e.id));
+
+    return this.registros
+      .filter(r => ids.has(r.estudiante.id))
+      .flatMap(r => r.notas)
+      .filter(n => n.calificacion !== null);
+  }
+
+  get promedioGeneral(): number {
+    return this.calcularPromedio(this.notasFiltradas);
+  }
+
+  private calcularPromedio(notas: Nota[]): number {
+    const registradas = notas.filter(n => n.calificacion !== null);
+
+    if (!registradas.length) return 0;
+
+    const suma = registradas.reduce(
+      (total, nota) => total + (nota.calificacion ?? 0),
+      0
+    );
+
+    return Number((suma / registradas.length).toFixed(2));
+  }
+
+  // RENDIMIENTO POR GRADO Y SECCIÓN
+
+  get rendimientoPorGrado(): Rendimiento[] {
+    return this.agruparRendimiento(
+      this.estudiantesFiltrados,
+      e => e.grado
+    );
+  }
+
+  get rendimientoPorSeccion(): Rendimiento[] {
+    return this.agruparRendimiento(
+      this.estudiantesFiltrados,
+      e => `${e.grado} - ${e.seccion}`
+    );
+  }
+
+  private agruparRendimiento(
+    estudiantes: Estudiante[],
+    obtenerNombre: (e: Estudiante) => string
+  ): Rendimiento[] {
+    const grupos = new Map<string, DatosEstudiante[]>();
+
+    for (const estudiante of estudiantes) {
+      const nombre = obtenerNombre(estudiante);
+      const registro = this.registros.find(
+        r => r.estudiante.id === estudiante.id
+      );
+
+      if (!registro) continue;
+
+      if (!grupos.has(nombre)) {
+        grupos.set(nombre, []);
+      }
+
+      grupos.get(nombre)!.push(registro);
     }
 
-    const porcentajeBajo = (this.riesgoBajo / evaluadas) * 100;
-    const porcentajeMedio = (this.riesgoMedio / evaluadas) * 100;
+    return [...grupos.entries()]
+      .map(([nombre, registros]) => {
+        const notas = registros.flatMap(r => r.notas);
+        const asistencias = registros.flatMap(r => r.asistencias);
 
-    const limiteBajo = porcentajeBajo;
-    const limiteMedio = porcentajeBajo + porcentajeMedio;
+        const totalRegistros = asistencias.filter(a => {
+          const estado = this.normalizar(a.estado);
+          return estado === 'asistio' || estado === 'inasistio';
+        }).length;
 
-    this.graficoFondo = `conic-gradient(
-      #16a34a 0% ${limiteBajo}%,
-      #eab308 ${limiteBajo}% ${limiteMedio}%,
-      #dc2626 ${limiteMedio}% 100%
-    )`;
+        const presentes = asistencias.filter(
+          a => this.normalizar(a.estado) === 'asistio'
+        ).length;
+
+        return {
+          nombre,
+          promedio: this.calcularPromedio(notas),
+          asistencia: totalRegistros
+            ? Number((presentes / totalRegistros * 100).toFixed(1))
+            : 0
+        };
+      })
+      .filter(g => g.promedio > 0 || g.asistencia > 0)
+      .sort((a, b) => a.promedio - b.promedio);
+  }
+
+  // COORDENADAS DE LA LÍNEA DE ASISTENCIA EN LOS GRÁFICOS
+
+  puntosAsistencia(grupos: Rendimiento[]): string {
+    if (!grupos.length) return '';
+
+    return grupos
+      .map((grupo, indice) => {
+        const x = this.puntoX(indice, grupos.length);
+        const y = 100 - grupo.asistencia;
+        return `${x},${y}`;
+      })
+      .join(' ');
+  }
+
+  puntoX(indice: number, total: number): number {
+    return ((indice + 0.5) / total) * 100;
+  }
+
+  puntoY(asistencia: number): number {
+    return 100 - asistencia;
+  }
+
+  alternarAsistencia(): void {
+    this.mostrarAsistenciaEnGraficos = !this.mostrarAsistenciaEnGraficos;
   }
 }

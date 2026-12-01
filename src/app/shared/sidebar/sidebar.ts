@@ -1,3 +1,4 @@
+
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -14,7 +15,6 @@ export class Sidebar {
     this.router.navigate(['/inicio']);
   }
 
-
   irEstudiantes(): void {
     this.router.navigate(['/estudiantes']);
   }
@@ -27,11 +27,8 @@ export class Sidebar {
     this.router.navigate(['/cursos']);
   }
 
-  irAlertas(): void {
-    this.router.navigate(['/alertas']);
-  }
-
   cerrarSesion(): void {
+    sessionStorage.removeItem('token');
     this.router.navigate(['/login']);
   }
 }

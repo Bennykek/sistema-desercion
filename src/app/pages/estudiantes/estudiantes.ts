@@ -37,6 +37,7 @@ export class Estudiantes implements OnInit {
   seccionEditada = '';
 
   estudianteAEliminar: Estudiante | null = null;
+  estudianteSeleccionada: Estudiante | null = null;
 
   cargando = false;
   error = '';
@@ -69,11 +70,15 @@ export class Estudiantes implements OnInit {
     });
   }
 
+  private normalizarSeccion(seccion: string): string {
+    return String(seccion).trim().toUpperCase();
+  }
+
   get seccionesDisponibles(): string[] {
     return [...new Set(
       this.estudiantes
         .filter(e => String(e.grado) === this.selectedGrade)
-        .map(e => String(e.seccion).trim().toUpperCase())
+        .map(e => this.normalizarSeccion(e.seccion))
         .filter(Boolean)
     )].sort();
   }
@@ -81,16 +86,21 @@ export class Estudiantes implements OnInit {
   get estudiantesDelAula(): Estudiante[] {
     return this.estudiantes.filter(e =>
       String(e.grado) === this.selectedGrade &&
-      String(e.seccion).trim().toUpperCase() === this.selectedSection
+      this.normalizarSeccion(e.seccion) === this.selectedSection
     );
   }
 
   get estudiantesFiltradas(): Estudiante[] {
     const texto = this.busqueda.trim().toLowerCase();
 
-    return this.estudiantesDelAula.filter(e =>
-      `${e.nombres} ${e.apellidos}`.toLowerCase().includes(texto)
-    );
+    if (!texto) return this.estudiantesDelAula;
+
+    return this.estudiantesDelAula.filter(e => {
+      const nombreCompleto = `${e.nombres} ${e.apellidos}`.toLowerCase();
+      const numeroOrden = String(e.numeroOrden);
+
+      return nombreCompleto.includes(texto) || numeroOrden.includes(texto);
+    });
   }
 
   contarEstudiantesGrado(grado: string): number {
@@ -100,7 +110,7 @@ export class Estudiantes implements OnInit {
   contarEstudiantesSeccion(seccion: string): number {
     return this.estudiantes.filter(e =>
       String(e.grado) === this.selectedGrade &&
-      String(e.seccion).trim().toUpperCase() === seccion
+      this.normalizarSeccion(e.seccion) === this.normalizarSeccion(seccion)
     ).length;
   }
 
@@ -108,21 +118,41 @@ export class Estudiantes implements OnInit {
     return cantidad === 1 ? '1 estudiante' : `${cantidad} estudiantes`;
   }
 
+  inicialesEstudiante(estudiante: Estudiante): string {
+    const nombres = estudiante.nombres.trim().split(/\s+/);
+    const apellidos = estudiante.apellidos.trim().split(/\s+/);
+
+    return `${nombres[0]?.charAt(0) ?? ''}${apellidos[0]?.charAt(0) ?? ''}`.toUpperCase();
+  }
+
+  verDetalle(estudiante: Estudiante): void {
+    this.estudianteSeleccionada = estudiante;
+  }
+
+  cerrarDetalle(): void {
+    this.estudianteSeleccionada = null;
+  }
+
   private numeroOrdenDisponible(
     grado: string,
+    seccion: string,
     numero: number,
     excluirId = 0
   ): boolean {
     return !this.estudiantes.some(e =>
       String(e.grado) === grado &&
-      Number(e.numeroOrden) === Number(numero) &&
-      e.id !== excluirId
+      this.normalizarSeccion(e.seccion) === this.normalizarSeccion(seccion) &&
+      Number(e.numeroOrden) === numero &&
+      Number(e.id) !== excluirId
     );
   }
 
-  private siguienteNumeroOrden(grado: string): number {
+  private siguienteNumeroOrden(grado: string, seccion: string): number {
     const numeros = this.estudiantes
-      .filter(e => String(e.grado) === grado)
+      .filter(e =>
+        String(e.grado) === grado &&
+        this.normalizarSeccion(e.seccion) === this.normalizarSeccion(seccion)
+      )
       .map(e => Number(e.numeroOrden))
       .filter(n => Number.isInteger(n) && n > 0);
 
@@ -143,7 +173,7 @@ export class Estudiantes implements OnInit {
   }
 
   seleccionarSeccion(seccion: string): void {
-    this.selectedSection = seccion;
+    this.selectedSection = this.normalizarSeccion(seccion);
     this.busqueda = '';
     this.error = '';
   }
@@ -164,7 +194,7 @@ export class Estudiantes implements OnInit {
   }
 
   crearSeccion(): void {
-    const seccion = this.seccionNueva.trim().toUpperCase();
+    const seccion = this.normalizarSeccion(this.seccionNueva);
 
     if (!seccion || !this.selectedGrade) return;
 
@@ -186,7 +216,10 @@ export class Estudiantes implements OnInit {
 
     this.nuevoGrado = this.selectedGrade;
     this.nuevaSeccion = this.selectedSection;
-    this.nuevoNumeroOrden = this.siguienteNumeroOrden(this.selectedGrade);
+    this.nuevoNumeroOrden = this.siguienteNumeroOrden(
+      this.nuevoGrado,
+      this.nuevaSeccion
+    );
 
     this.nuevosNombres = '';
     this.nuevosApellidos = '';
@@ -200,14 +233,15 @@ export class Estudiantes implements OnInit {
   }
 
   agregarEstudiante(): void {
+    const numeroOrden = Number(this.nuevoNumeroOrden);
     const nombres = this.nuevosNombres.trim();
     const apellidos = this.nuevosApellidos.trim();
     const grado = this.nuevoGrado.trim();
-    const seccion = this.nuevaSeccion.trim().toUpperCase();
+    const seccion = this.normalizarSeccion(this.nuevaSeccion);
 
     if (
-      !Number.isInteger(Number(this.nuevoNumeroOrden)) ||
-      this.nuevoNumeroOrden <= 0 ||
+      !Number.isInteger(numeroOrden) ||
+      numeroOrden <= 0 ||
       !nombres ||
       !apellidos ||
       !grado ||
@@ -217,8 +251,8 @@ export class Estudiantes implements OnInit {
       return;
     }
 
-    if (!this.numeroOrdenDisponible(grado, this.nuevoNumeroOrden)) {
-      this.error = `El número de orden ${this.nuevoNumeroOrden} ya está registrado en ${grado}.º grado. Utilice otro número.`;
+    if (!this.numeroOrdenDisponible(grado, seccion, numeroOrden)) {
+      this.error = `El número de orden ${numeroOrden} ya está registrado en ${grado}.º grado, sección ${seccion}.`;
       return;
     }
 
@@ -226,7 +260,7 @@ export class Estudiantes implements OnInit {
     this.error = '';
 
     this.estudiantesService.agregarEstudiante(
-      this.nuevoNumeroOrden,
+      numeroOrden,
       nombres,
       apellidos,
       grado,
@@ -241,7 +275,7 @@ export class Estudiantes implements OnInit {
       },
       error: error => {
         console.error('Error al agregar estudiante:', error);
-        this.error = 'No se pudo registrar la estudiante. Compruebe que el número de orden no esté ocupado en ese grado.';
+        this.error = 'No se pudo registrar la estudiante. Compruebe los datos e inténtelo nuevamente.';
         this.cargando = false;
         this.cdr.detectChanges();
       }
@@ -261,6 +295,7 @@ export class Estudiantes implements OnInit {
 
     this.mostrarEditar = true;
     this.mostrarFormulario = false;
+    this.estudianteSeleccionada = null;
     this.error = '';
   }
 
@@ -272,14 +307,15 @@ export class Estudiantes implements OnInit {
   }
 
   guardarEdicion(): void {
+    const numeroOrden = Number(this.numeroOrdenEditado);
     const nombres = this.nombresEditados.trim();
     const apellidos = this.apellidosEditados.trim();
     const grado = this.gradoEditado.trim();
-    const seccion = this.seccionEditada.trim().toUpperCase();
+    const seccion = this.normalizarSeccion(this.seccionEditada);
 
     if (
-      !Number.isInteger(Number(this.numeroOrdenEditado)) ||
-      this.numeroOrdenEditado <= 0 ||
+      !Number.isInteger(numeroOrden) ||
+      numeroOrden <= 0 ||
       !nombres ||
       !apellidos ||
       !grado ||
@@ -291,10 +327,11 @@ export class Estudiantes implements OnInit {
 
     if (!this.numeroOrdenDisponible(
       grado,
-      this.numeroOrdenEditado,
+      seccion,
+      numeroOrden,
       this.estudianteEditando
     )) {
-      this.error = `El número de orden ${this.numeroOrdenEditado} ya está registrado en ${grado}.º grado. Utilice otro número.`;
+      this.error = `El número de orden ${numeroOrden} ya está registrado en ${grado}.º grado, sección ${seccion}.`;
       return;
     }
 
@@ -303,7 +340,7 @@ export class Estudiantes implements OnInit {
 
     this.estudiantesService.editarEstudiante(
       this.estudianteEditando,
-      this.numeroOrdenEditado,
+      numeroOrden,
       nombres,
       apellidos,
       grado,
@@ -319,7 +356,7 @@ export class Estudiantes implements OnInit {
       },
       error: error => {
         console.error('Error al editar estudiante:', error);
-        this.error = 'No se pudieron guardar los cambios. Compruebe que el número de orden no esté ocupado en ese grado.';
+        this.error = 'No se pudieron guardar los cambios. Compruebe los datos e inténtelo nuevamente.';
         this.cargando = false;
         this.cdr.detectChanges();
       }

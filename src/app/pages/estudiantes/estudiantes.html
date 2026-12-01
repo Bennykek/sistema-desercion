@@ -15,7 +15,6 @@
         <div class="error-message" role="alert">{{ error }}</div>
       }
 
-      <!-- SELECCIÓN DE GRADO -->
       @if (!selectedGrade) {
         <section class="grades-panel">
           <div class="section-heading">
@@ -23,18 +22,12 @@
               <h3>Grados de primaria</h3>
               <p>Selecciona un grado para visualizar sus secciones.</p>
             </div>
-            <span class="total-count">
-              {{ textoEstudiantes(estudiantes.length) }}
-            </span>
+            <span class="total-count">{{ textoEstudiantes(estudiantes.length) }}</span>
           </div>
 
           <div class="grades-grid">
             @for (grado of gradosDisponibles; track grado) {
-              <button
-                class="grade-card"
-                type="button"
-                (click)="seleccionarGrado(grado)"
-              >
+              <button class="grade-card" type="button" (click)="seleccionarGrado(grado)">
                 <div class="grade-icon">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 7.5C10.5 5.8 7.5 5 3.5 5v13c4 0 7 .8 8.5 2.5"/>
@@ -43,12 +36,10 @@
                     <path d="M6.5 9h2.5M6.5 12h2.5M15 9h2.5M15 12h2.5"/>
                   </svg>
                 </div>
-
                 <div class="grade-info">
                   <h4>{{ grado }}.º grado</h4>
                   <p>{{ textoEstudiantes(contarEstudiantesGrado(grado)) }}</p>
                 </div>
-
                 <span class="grade-arrow">›</span>
               </button>
             }
@@ -56,7 +47,6 @@
         </section>
       }
 
-      <!-- SELECCIÓN DE SECCIÓN -->
       @if (selectedGrade && !selectedSection) {
         <div class="navigation-row">
           <button class="back-button" type="button" (click)="volverGrados()">
@@ -70,9 +60,7 @@
             <h3>{{ selectedGrade }}.º grado</h3>
             <p>Selecciona una sección para ver la lista de alumnas.</p>
           </div>
-          <span class="total-count">
-            {{ textoEstudiantes(contarEstudiantesGrado(selectedGrade)) }}
-          </span>
+          <span class="total-count">{{ textoEstudiantes(contarEstudiantesGrado(selectedGrade)) }}</span>
         </section>
 
         <section class="sections-card">
@@ -86,11 +74,7 @@
           @if (seccionesDisponibles.length > 0) {
             <div class="sections-grid">
               @for (seccion of seccionesDisponibles; track seccion) {
-                <button
-                  class="section-option"
-                  type="button"
-                  (click)="seleccionarSeccion(seccion)"
-                >
+                <button class="section-option" type="button" (click)="seleccionarSeccion(seccion)">
                   <div class="section-letter">{{ seccion }}</div>
                   <div>
                     <strong>Sección {{ seccion }}</strong>
@@ -111,7 +95,6 @@
               <strong>¿Necesitas otra sección?</strong>
               <p>Escribe su letra o nombre para comenzar a registrar estudiantes.</p>
             </div>
-
             <div class="new-section-controls">
               <input
                 type="text"
@@ -134,7 +117,6 @@
         </section>
       }
 
-      <!-- LISTA DE ESTUDIANTES -->
       @if (selectedGrade && selectedSection) {
         <div class="navigation-row">
           <button class="back-button" type="button" (click)="volverSecciones()">
@@ -148,7 +130,6 @@
             <h3>{{ selectedGrade }}.º grado - Sección {{ selectedSection }}</h3>
             <p>Administra las estudiantes pertenecientes a esta sección.</p>
           </div>
-
           <button
             type="button"
             class="add-button"
@@ -163,18 +144,24 @@
           <div class="card-header">
             <div class="card-title">
               <h3>Estudiantes del aula</h3>
-              <p>{{ textoEstudiantes(estudiantesFiltradas.length) }} registradas</p>
+              <p>{{ textoEstudiantes(estudiantesFiltradas.length) }} encontradas</p>
             </div>
 
-            <input
-              type="text"
-              placeholder="Buscar estudiante..."
-              aria-label="Buscar estudiante"
-              [(ngModel)]="busqueda"
-            >
+            <div class="search-box">
+              <input
+                type="text"
+                placeholder="Buscar por N.º, nombres o apellidos..."
+                aria-label="Buscar por número de orden, nombres o apellidos"
+                [(ngModel)]="busqueda"
+              >
+              @if (busqueda) {
+                <button type="button" class="clear-search" (click)="busqueda = ''" aria-label="Limpiar búsqueda">
+                  ×
+                </button>
+              }
+            </div>
           </div>
 
-          <!-- REGISTRO -->
           @if (mostrarFormulario) {
             <div class="student-form">
               <div class="form-heading">
@@ -182,104 +169,49 @@
                   <h4>Registrar estudiante</h4>
                   <p>La estudiante se agregará al aula seleccionada.</p>
                 </div>
-                <span class="class-tag">
-                  {{ nuevoGrado }}.º - {{ nuevaSeccion }}
-                </span>
+                <span class="class-tag">{{ nuevoGrado }}.º - {{ nuevaSeccion }}</span>
               </div>
 
               <div class="form-row">
                 <div class="form-group order-group">
                   <label for="nuevoNumeroOrden">N.º de orden</label>
-                  <input
-                    id="nuevoNumeroOrden"
-                    type="number"
-                    min="1"
-                    step="1"
-                    [(ngModel)]="nuevoNumeroOrden"
-                  >
+                  <input id="nuevoNumeroOrden" type="number" min="1" step="1" [(ngModel)]="nuevoNumeroOrden">
                 </div>
-
                 <div class="form-group">
                   <label for="nuevosNombres">Nombres</label>
-                  <input
-                    id="nuevosNombres"
-                    type="text"
-                    maxlength="100"
-                    placeholder="Ingrese los nombres"
-                    [(ngModel)]="nuevosNombres"
-                  >
+                  <input id="nuevosNombres" type="text" maxlength="100" placeholder="Ingrese los nombres" [(ngModel)]="nuevosNombres">
                 </div>
-
                 <div class="form-group">
                   <label for="nuevosApellidos">Apellidos</label>
-                  <input
-                    id="nuevosApellidos"
-                    type="text"
-                    maxlength="100"
-                    placeholder="Ingrese los apellidos"
-                    [(ngModel)]="nuevosApellidos"
-                  >
+                  <input id="nuevosApellidos" type="text" maxlength="100" placeholder="Ingrese los apellidos" [(ngModel)]="nuevosApellidos">
                 </div>
               </div>
 
               <div class="form-actions">
-                <button
-                  type="button"
-                  class="cancel-button"
-                  (click)="cancelarAgregarEstudiante()"
-                  [disabled]="cargando"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  class="save-button"
-                  (click)="agregarEstudiante()"
-                  [disabled]="cargando"
-                >
+                <button type="button" class="cancel-button" (click)="cancelarAgregarEstudiante()" [disabled]="cargando">Cancelar</button>
+                <button type="button" class="save-button" (click)="agregarEstudiante()" [disabled]="cargando">
                   {{ cargando ? 'Guardando...' : 'Guardar estudiante' }}
                 </button>
               </div>
             </div>
           }
 
-          <!-- EDICIÓN -->
           @if (mostrarEditar) {
             <div class="student-form edit-form">
               <h4>Editar estudiante</h4>
-
               <div class="form-row">
                 <div class="form-group order-group">
                   <label for="numeroOrdenEditado">N.º de orden</label>
-                  <input
-                    id="numeroOrdenEditado"
-                    type="number"
-                    min="1"
-                    step="1"
-                    [(ngModel)]="numeroOrdenEditado"
-                  >
+                  <input id="numeroOrdenEditado" type="number" min="1" step="1" [(ngModel)]="numeroOrdenEditado">
                 </div>
-
                 <div class="form-group">
                   <label for="nombresEditados">Nombres</label>
-                  <input
-                    id="nombresEditados"
-                    type="text"
-                    maxlength="100"
-                    [(ngModel)]="nombresEditados"
-                  >
+                  <input id="nombresEditados" type="text" maxlength="100" [(ngModel)]="nombresEditados">
                 </div>
-
                 <div class="form-group">
                   <label for="apellidosEditados">Apellidos</label>
-                  <input
-                    id="apellidosEditados"
-                    type="text"
-                    maxlength="100"
-                    [(ngModel)]="apellidosEditados"
-                  >
+                  <input id="apellidosEditados" type="text" maxlength="100" [(ngModel)]="apellidosEditados">
                 </div>
-
                 <div class="form-group">
                   <label for="gradoEditado">Grado</label>
                   <select id="gradoEditado" [(ngModel)]="gradoEditado">
@@ -288,7 +220,6 @@
                     }
                   </select>
                 </div>
-
                 <div class="form-group">
                   <label for="seccionEditada">Sección</label>
                   <input
@@ -300,22 +231,9 @@
                   >
                 </div>
               </div>
-
               <div class="form-actions">
-                <button
-                  type="button"
-                  class="cancel-button"
-                  (click)="cancelarEditar()"
-                  [disabled]="cargando"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  class="save-button"
-                  (click)="guardarEdicion()"
-                  [disabled]="cargando"
-                >
+                <button type="button" class="cancel-button" (click)="cancelarEditar()" [disabled]="cargando">Cancelar</button>
+                <button type="button" class="save-button" (click)="guardarEdicion()" [disabled]="cargando">
                   {{ cargando ? 'Guardando...' : 'Guardar cambios' }}
                 </button>
               </div>
@@ -335,18 +253,11 @@
                     <th class="center-column">Acciones</th>
                   </tr>
                 </thead>
-
                 <tbody>
                   @for (estudiante of estudiantesFiltradas; track estudiante.id) {
                     <tr>
-                      <td class="center-column">
-                        {{ estudiante.numeroOrden.toString().padStart(2, '0') }}
-                      </td>
-
-                      <td class="student-name">
-                        {{ estudiante.nombres }} {{ estudiante.apellidos }}
-                      </td>
-
+                      <td class="center-column">{{ estudiante.numeroOrden.toString().padStart(2, '0') }}</td>
+                      <td class="student-name">{{ estudiante.nombres }} {{ estudiante.apellidos }}</td>
                       <td class="center-column">
                         @if (estudiante.riesgo === 'Bajo') {
                           <span class="risk-badge risk-low">Bajo</span>
@@ -358,25 +269,11 @@
                           <span class="risk-badge risk-pending">Sin analizar</span>
                         }
                       </td>
-
                       <td class="center-column">
                         <div class="action-buttons">
-                          <button
-                            type="button"
-                            class="edit-button"
-                            (click)="mostrarEditarEstudiante(estudiante.id)"
-                            [disabled]="cargando"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            class="delete-button"
-                            (click)="solicitarEliminar(estudiante)"
-                            [disabled]="cargando"
-                          >
-                            Eliminar
-                          </button>
+                          <button type="button" class="view-button" (click)="verDetalle(estudiante)">Ver</button>
+                          <button type="button" class="edit-button" (click)="mostrarEditarEstudiante(estudiante.id)" [disabled]="cargando">Editar</button>
+                          <button type="button" class="delete-button" (click)="solicitarEliminar(estudiante)" [disabled]="cargando">Eliminar</button>
                         </div>
                       </td>
                     </tr>
@@ -387,18 +284,12 @@
           } @else {
             <div class="no-results">
               @if (busqueda.trim()) {
-                No se encontraron estudiantes con ese nombre.
+                No se encontraron estudiantes que coincidan con la búsqueda.
               } @else {
                 <div class="empty-class-icon">＋</div>
                 <h4>Esta sección todavía no tiene estudiantes</h4>
                 <p>Agrega la primera estudiante para comenzar a organizar el aula.</p>
-                <button
-                  type="button"
-                  class="add-button"
-                  (click)="mostrarAgregarEstudiante()"
-                >
-                  + Añadir estudiante
-                </button>
+                <button type="button" class="add-button" (click)="mostrarAgregarEstudiante()">+ Añadir estudiante</button>
               }
             </div>
           }
@@ -407,7 +298,71 @@
     </div>
   </main>
 
-  <!-- VENTANA PERSONALIZADA DE CONFIRMACIÓN -->
+  @if (estudianteSeleccionada) {
+    <div class="modal-overlay" (click)="cerrarDetalle()">
+      <section
+        class="detail-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="detail-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="detail-header">
+          <div>
+            <span class="page-eyebrow">INFORMACIÓN DE LA ESTUDIANTE</span>
+            <h3 id="detail-title">Detalle de estudiante</h3>
+          </div>
+          <button type="button" class="close-detail" (click)="cerrarDetalle()" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="student-profile">
+          <div class="student-avatar">
+            {{ inicialesEstudiante(estudianteSeleccionada) }}
+          </div>
+          <div>
+            <h4>{{ estudianteSeleccionada.nombres }} {{ estudianteSeleccionada.apellidos }}</h4>
+            <p>N.º de orden {{ estudianteSeleccionada.numeroOrden.toString().padStart(2, '0') }}</p>
+          </div>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>Grado</span>
+            <strong>{{ estudianteSeleccionada.grado }}.º de primaria</strong>
+          </div>
+          <div class="detail-item">
+            <span>Sección</span>
+            <strong>{{ estudianteSeleccionada.seccion }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Número de orden</span>
+            <strong>{{ estudianteSeleccionada.numeroOrden }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Nivel de riesgo</span>
+            @if (estudianteSeleccionada.riesgo === 'Bajo') {
+              <strong class="detail-risk risk-low">Bajo</strong>
+            } @else if (estudianteSeleccionada.riesgo === 'Medio') {
+              <strong class="detail-risk risk-medium">Medio</strong>
+            } @else if (estudianteSeleccionada.riesgo === 'Alto') {
+              <strong class="detail-risk risk-high">Alto</strong>
+            } @else {
+              <strong class="detail-risk risk-pending">Sin analizar</strong>
+            }
+          </div>
+        </div>
+
+        <p class="detail-note">
+          Para consultar sus asistencias, calificaciones y observaciones, utiliza el módulo de seguimiento.
+        </p>
+
+        <div class="detail-actions">
+          <button type="button" class="cancel-button" (click)="cerrarDetalle()">Cerrar</button>
+        </div>
+      </section>
+    </div>
+  }
+
   @if (estudianteAEliminar) {
     <div class="modal-overlay" (click)="cancelarEliminar()">
       <section
@@ -424,30 +379,15 @@
             <path d="M10.3 3.9 2.5 17.4a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
           </svg>
         </div>
-
         <h3 id="delete-title">¿Eliminar estudiante?</h3>
-
         <p>
           ¿Estás seguro de que deseas eliminar a
           <strong>{{ estudianteAEliminar.nombres }} {{ estudianteAEliminar.apellidos }}</strong>?
           Esta acción no se puede deshacer.
         </p>
-
         <div class="modal-actions">
-          <button
-            type="button"
-            class="cancel-button"
-            (click)="cancelarEliminar()"
-            [disabled]="cargando"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            class="confirm-delete-button"
-            (click)="confirmarEliminar()"
-            [disabled]="cargando"
-          >
+          <button type="button" class="cancel-button" (click)="cancelarEliminar()" [disabled]="cargando">Cancelar</button>
+          <button type="button" class="confirm-delete-button" (click)="confirmarEliminar()" [disabled]="cargando">
             {{ cargando ? 'Eliminando...' : 'Sí, eliminar' }}
           </button>
         </div>

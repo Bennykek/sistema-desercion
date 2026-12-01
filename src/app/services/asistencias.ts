@@ -18,53 +18,40 @@ interface AsistenciaAPI {
   estado: 'Asistió' | 'Inasistió';
   observacion: string | null;
   semestre: number;
-  created_at?: string;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class AsistenciasService {
+  private readonly API = 'http://127.0.0.1:8000';
 
-  private apiUrl = 'http://127.0.0.1:8000';
+  constructor(private http: HttpClient) {}
 
-  constructor(
-    private http: HttpClient
-  ) {}
+  private transformar(datos: AsistenciaAPI[]): Asistencia[] {
+    return datos.map(a => ({
+      id: a.id,
+      estudianteId: a.estudiante_id,
+      fecha: a.fecha,
+      estado: a.estado,
+      observacion: a.observacion,
+      semestre: a.semestre
+    }));
+  }
 
-  obtenerAsistencias(
-    estudianteId: number
-  ): Observable<Asistencia[]> {
-
-    return this.http
-      .get<AsistenciaAPI[]>(
-        `${this.apiUrl}/asistencias/estudiante/${estudianteId}`
-      )
-      .pipe(
-        map(asistencias =>
-          asistencias.map(
-            asistencia => this.convertirAsistencia(asistencia)
-          )
-        )
-      );
+  obtenerAsistencias(estudianteId: number): Observable<Asistencia[]> {
+    return this.http.get<AsistenciaAPI[]>(
+      `${this.API}/asistencias/estudiante/${estudianteId}`
+    ).pipe(map(datos => this.transformar(datos)));
   }
 
   obtenerAsistenciasSemestre(
     estudianteId: number,
     semestre: number
   ): Observable<Asistencia[]> {
-
-    return this.http
-      .get<AsistenciaAPI[]>(
-        `${this.apiUrl}/asistencias/estudiante/${estudianteId}/semestre/${semestre}`
-      )
-      .pipe(
-        map(asistencias =>
-          asistencias.map(
-            asistencia => this.convertirAsistencia(asistencia)
-          )
-        )
-      );
+    return this.http.get<AsistenciaAPI[]>(
+      `${this.API}/asistencias/estudiante/${estudianteId}/semestre/${semestre}`
+    ).pipe(map(datos => this.transformar(datos)));
   }
 
   registrarAsistencia(
@@ -74,46 +61,27 @@ export class AsistenciasService {
     observacion: string | null,
     semestre: number
   ): Observable<Asistencia> {
-
-    return this.http
-      .post<AsistenciaAPI>(
-        `${this.apiUrl}/asistencias`,
-        {
-          estudiante_id: estudianteId,
-          fecha,
-          estado,
-          observacion,
-          semestre
-        }
-      )
-      .pipe(
-        map(asistencia =>
-          this.convertirAsistencia(asistencia)
-        )
-      );
+    return this.http.post<AsistenciaAPI>(
+      `${this.API}/asistencias`,
+      {
+        estudiante_id: estudianteId,
+        fecha,
+        estado,
+        observacion,
+        semestre
+      }
+    ).pipe(
+      map(a => this.transformar([a])[0])
+    );
   }
 
   eliminarAsistencia(
     estudianteId: number,
-    fecha: string
-  ): Observable<{ mensaje: string }> {
-
-    return this.http.delete<{ mensaje: string }>(
-      `${this.apiUrl}/asistencias/${estudianteId}/${fecha}`
+    fecha: string,
+    semestre: number
+  ): Observable<any> {
+    return this.http.delete(
+      `${this.API}/asistencias/${estudianteId}/${fecha}/${semestre}`
     );
-  }
-
-  private convertirAsistencia(
-    asistencia: AsistenciaAPI
-  ): Asistencia {
-
-    return {
-      id: asistencia.id,
-      estudianteId: asistencia.estudiante_id,
-      fecha: asistencia.fecha,
-      estado: asistencia.estado,
-      observacion: asistencia.observacion,
-      semestre: asistencia.semestre
-    };
   }
 }

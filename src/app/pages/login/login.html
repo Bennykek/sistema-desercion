@@ -1,7 +1,6 @@
 <div class="login-page">
   <div class="login-card">
 
-    <!-- Imagen lateral -->
     <div class="login-image">
       <div class="image-overlay">
         <span class="image-label">I.E. Nuestra Señora de Mercedes</span>
@@ -10,52 +9,71 @@
       </div>
     </div>
 
-    <!-- Formulario de acceso -->
     <div class="login-content">
+
       <div class="login-header">
         <img
           src="logo-mercedes.png"
-          alt="Logo de la I.E. Nuestra Señora de Mercedes"
+          alt="Logo de la institución"
           class="login-logo"
         >
 
         <span class="institution">I.E. Nuestra Señora de Mercedes</span>
+
         <h1>Sistema de Detección de Riesgo Escolar</h1>
         <p>Riesgo de Deserción Escolar</p>
       </div>
 
       <form class="login-form" (ngSubmit)="iniciarSesion()">
+
         <div class="form-group">
           <label for="password">Contraseña de acceso</label>
 
           <div class="password-container">
             <span class="password-icon" aria-hidden="true">🔒</span>
+
             <input
               id="password"
               name="password"
-              type="password"
+              [type]="mostrarPassword ? 'text' : 'password'"
               [(ngModel)]="password"
               placeholder="Ingrese su contraseña"
               autocomplete="current-password"
               required
+              [disabled]="cargando"
             >
+
+            <button
+              type="button"
+              class="toggle-password"
+              (click)="mostrarPassword = !mostrarPassword"
+            >
+              {{ mostrarPassword ? 'Ocultar' : 'Mostrar' }}
+            </button>
           </div>
         </div>
 
-        @if (mostrarError) {
+        @if (error) {
           <div class="error-message" role="alert">
-            La contraseña ingresada es incorrecta.
+            {{ error }}
           </div>
         }
 
-        <button type="submit" class="login-button">
-          Iniciar sesión
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="cargando"
+        >
+          {{ cargando ? 'Verificando...' : 'Iniciar sesión' }}
           <span aria-hidden="true">→</span>
         </button>
+
       </form>
 
-      <p class="login-footer">Acceso exclusivo para usuarios autorizados</p>
-    </div>
+      <p class="login-footer">
+        Acceso exclusivo para usuarios autorizados
+      </p>
 
+    </div>
   </div>
 </div>
