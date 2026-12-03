@@ -78,7 +78,7 @@ export class ReportesPdfService {
     pdf.setTextColor(23, 59, 112);
 
     pdf.text(
-      'I.E. NUESTRA SEÑORA DE MERCEDES',
+      'I.E. NUESTRA SEÑORA DE LAS MERCEDES',
       centro,
       37,
       { align: 'center' }

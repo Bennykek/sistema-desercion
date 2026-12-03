@@ -1,7 +1,6 @@
 
 <div class="tracking-page">
   <app-sidebar></app-sidebar>
-
   <main class="tracking-main">
     <div class="tracking-content">
 
@@ -24,7 +23,6 @@
               <p>N.º {{ estudiante.numeroOrden }} · {{ estudiante.grado }}.º grado · Sección {{ estudiante.seccion }}</p>
             </div>
           </div>
-
           <div class="profile-stat">
             <span>Nivel de riesgo</span>
             <strong class="risk-badge"
@@ -35,7 +33,6 @@
               {{ estudiante.riesgo || 'Sin analizar' }}
             </strong>
           </div>
-
           <div class="profile-stat">
             <span>Asistencia</span>
             <strong [class]="claseAsistencia">{{ porcentajeAsistencia }}%</strong>
@@ -43,7 +40,6 @@
               <div class="progress-fill" [class]="claseAsistencia" [style.width.%]="porcentajeAsistencia"></div>
             </div>
           </div>
-
           <div class="profile-stat">
             <span>Promedio del semestre</span>
             <strong class="stat-blue">{{ obtenerPromedioSemestre() | number:'1.2-2' }} <small>/ 20</small></strong>
@@ -51,28 +47,24 @@
           </div>
         </section>
 
-        <!-- DESCARGA DE REPORTES -->
         <div class="report-buttons">
           <button type="button" class="report-button"
             [disabled]="cargandoAsistencias || asistencias.length === 0"
             (click)="descargarReporteAsistencia()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <path d="m7 10 5 5 5-5M12 15V3"/>
             </svg>
             Descargar asistencia PDF
           </button>
-
           <button type="button" class="report-button"
-            [disabled]="cargandoAsistencias || cargandoNotas || cargandoObservaciones"
+            [disabled]="cargandoAsistencias || cargandoNotas || cargandoObservaciones || generandoReporteIntegral"
             (click)="descargarReporteIntegral()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>
             </svg>
-            Descargar reporte integral
+            {{ generandoReporteIntegral ? 'Generando reporte...' : 'Descargar reporte integral' }}
           </button>
         </div>
 
@@ -83,7 +75,6 @@
               <p>Consulta el promedio y las calificaciones de cada semestre.</p>
             </div>
           </div>
-
           <div class="semester-tabs">
             @for (semestre of [1, 2, 3, 4]; track semestre) {
               <button type="button" [class.active]="semestreNotas === semestre"
@@ -92,7 +83,6 @@
               </button>
             }
           </div>
-
           <div class="semester-average">
             <div>
               <span>Promedio del semestre seleccionado</span>
@@ -103,7 +93,6 @@
         </section>
 
         <div class="management-grid">
-          <!-- ASISTENCIA -->
           <details class="selection-card collapsible-section" open>
             <summary>
               <div class="summary-heading">
@@ -117,7 +106,6 @@
               </div>
               <span class="chevron">⌄</span>
             </summary>
-
             <div class="section-body">
               <div class="form-grid">
                 <div class="form-group">
@@ -141,19 +129,16 @@
                   </select>
                 </div>
               </div>
-
               <div class="form-group">
                 <label for="observacionAsistencia">Observación (opcional)</label>
                 <textarea id="observacionAsistencia" rows="2" maxlength="500"
                   placeholder="Escribe una observación..." [(ngModel)]="observacionAsistencia"></textarea>
               </div>
-
               <div class="form-actions">
                 <button type="button" class="primary-button" [disabled]="guardandoAsistencia" (click)="guardarAsistencia()">
                   {{ guardandoAsistencia ? 'Guardando...' : 'Guardar asistencia' }}
                 </button>
               </div>
-
               @if (errorAsistencia) { <div class="state-message error-state">{{ errorAsistencia }}</div> }
               @if (mensajeAsistencia) { <div class="state-message success-state">{{ mensajeAsistencia }}</div> }
 
@@ -161,7 +146,6 @@
                 <div><h4>Historial de asistencia</h4><p>{{ asistencias.length }} registros encontrados</p></div>
                 <span class="history-percentage" [class]="claseAsistencia">{{ porcentajeAsistencia }}%</span>
               </div>
-
               @if (cargandoAsistencias) {
                 <div class="state-message">Cargando historial...</div>
               } @else if (asistencias.length === 0 && !errorAsistencia) {
@@ -174,9 +158,7 @@
                       @for (asistencia of asistencias; track asistencia.id) {
                         <tr>
                           <td>{{ asistencia.fecha }}</td>
-                          <td>
-                            <span class="attendance-badge" [class.present]="asistencia.estado === 'Asistió'" [class.absent]="asistencia.estado === 'Inasistió'">{{ asistencia.estado }}</span>
-                          </td>
+                          <td><span class="attendance-badge" [class.present]="asistencia.estado === 'Asistió'" [class.absent]="asistencia.estado === 'Inasistió'">{{ asistencia.estado }}</span></td>
                           <td>{{ asistencia.semestre }}.º</td>
                           <td>{{ asistencia.observacion || '—' }}</td>
                           <td><button type="button" class="delete-action" [disabled]="eliminandoRegistro" (click)="eliminarAsistencia(asistencia)">Eliminar</button></td>
@@ -189,7 +171,6 @@
             </div>
           </details>
 
-          <!-- CALIFICACIONES -->
           <details class="selection-card collapsible-section" open>
             <summary>
               <div class="summary-heading">
@@ -203,7 +184,6 @@
               </div>
               <span class="chevron">⌄</span>
             </summary>
-
             <div class="section-body">
               @if (cargandoNotas) {
                 <div class="state-message">Cargando calificaciones...</div>
@@ -244,14 +224,12 @@
                   <strong>{{ obtenerPromedioSemestre() | number:'1.2-2' }} / 20</strong>
                 </div>
               }
-
               @if (errorNotas && cursos.length > 0) { <div class="state-message error-state">{{ errorNotas }}</div> }
               @if (mensajeNotas) { <div class="state-message success-state">{{ mensajeNotas }}</div> }
             </div>
           </details>
         </div>
 
-        <!-- OBSERVACIONES -->
         <details class="selection-card collapsible-section">
           <summary>
             <div class="summary-heading">
@@ -265,7 +243,6 @@
             </div>
             <span class="chevron">⌄</span>
           </summary>
-
           <div class="section-body">
             <div class="form-group">
               <label for="textoObservacion">Nueva observación</label>
@@ -277,14 +254,11 @@
                 {{ guardandoObservacion ? 'Guardando...' : 'Guardar observación' }}
               </button>
             </div>
-
             @if (errorObservaciones) { <div class="state-message error-state">{{ errorObservaciones }}</div> }
             @if (mensajeObservaciones) { <div class="state-message success-state">{{ mensajeObservaciones }}</div> }
-
             <div class="history-heading">
               <div><h4>Historial de observaciones</h4><p>{{ observaciones.length }} observaciones registradas</p></div>
             </div>
-
             @if (cargandoObservaciones) {
               <div class="state-message">Cargando observaciones...</div>
             } @else if (observaciones.length === 0 && !errorObservaciones) {
@@ -296,7 +270,8 @@
                   <tbody>
                     @for (item of observaciones; track item.id) {
                       <tr>
-                        <td>{{ item.fecha }}</td><td>{{ item.observacion }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.observacion }}</td>
                         <td><button type="button" class="delete-action" [disabled]="eliminandoRegistro" (click)="eliminarObservacion(item)">Eliminar</button></td>
                       </tr>
                     }
@@ -311,7 +286,6 @@
           @if (analizandoRiesgo) { <span class="button-spinner"></span> Analizando... }
           @else { <span>✦</span> Analizar riesgo }
         </button>
-
         @if (errorRiesgo) { <div class="floating-error">{{ errorRiesgo }}</div> }
 
         @if (modalRiesgoAbierto && resultadoRiesgo; as resultado) {
@@ -377,9 +351,10 @@
               }
             </div>
           </section>
-
         } @else if (!seccion) {
-          <div class="navigation-row"><button type="button" class="back-button" (click)="volverGrados()">← Volver a grados</button></div>
+          <div class="navigation-row">
+            <button type="button" class="back-button" (click)="volverGrados()">← Volver a grados</button>
+          </div>
           <section class="grades-panel">
             <div class="section-title">
               <div><h3>Secciones del {{ grado }}.º grado</h3><p>Selecciona una sección para visualizar sus estudiantes.</p></div>
@@ -399,14 +374,117 @@
               </div>
             }
           </section>
-
         } @else {
-          <div class="navigation-row"><button type="button" class="back-button" (click)="volverSecciones()">← Volver a secciones</button></div>
+          <div class="navigation-row">
+            <button type="button" class="back-button" (click)="volverSecciones()">← Volver a secciones</button>
+          </div>
+
           <section class="selection-card">
             <div class="section-title list-heading">
-              <div><h3>Estudiantes del {{ grado }}.º grado</h3><p>Sección {{ seccion }} · Selecciona una estudiante para consultar su información.</p></div>
+              <div>
+                <h3>Estudiantes del {{ grado }}.º grado</h3>
+                <p>Sección {{ seccion }} · Selecciona una estudiante para consultar su información.</p>
+              </div>
               <span class="student-count">{{ formatoEstudiantes(estudiantesFiltradas.length) }}</span>
             </div>
+
+            <div class="salon-analysis-card">
+              <div class="salon-analysis-info">
+                <span class="salon-analysis-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="8" r="3"/>
+                    <path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/>
+                  </svg>
+                </span>
+                <div>
+                  <span class="salon-analysis-label">ANÁLISIS GRUPAL</span>
+                  <h3>Evaluar riesgo de todo el salón</h3>
+                  <p>Analiza a las {{ estudiantesFiltradas.length }} estudiantes de {{ grado }}.° grado, sección {{ seccion }}.</p>
+                </div>
+              </div>
+              <button type="button" class="salon-analysis-button"
+                [disabled]="analizandoSalon || estudiantesFiltradas.length === 0"
+                (click)="analizarRiesgoSalon()">
+                @if (analizandoSalon) {
+                  <span class="button-spinner"></span> Analizando salón...
+                } @else {
+                  Analizar salón completo
+                }
+              </button>
+            </div>
+
+            @if (errorSalon) {
+              <div class="state-message error-state">{{ errorSalon }}</div>
+            }
+
+            <!-- VENTANA EMERGENTE CON RESULTADOS DEL SALÓN -->
+            @if (resultadoSalon; as resultado) {
+              <div class="modal-overlay salon-modal-overlay" (click)="cerrarResultadosSalon()">
+                <section class="salon-results-modal" role="dialog" aria-modal="true" aria-labelledby="salon-modal-title" (click)="$event.stopPropagation()">
+                  <button type="button" class="modal-close" aria-label="Cerrar resultados" (click)="cerrarResultadosSalon()">×</button>
+
+                  <div class="salon-modal-header">
+                    <span class="modal-kicker">ANÁLISIS GRUPAL COMPLETADO</span>
+                    <h2 id="salon-modal-title">Resultados del salón</h2>
+                    <p>{{ grado }}.º grado · Sección {{ seccion }}</p>
+                    <span class="salon-total">{{ resultado.total }} estudiantes evaluadas</span>
+                  </div>
+
+                  <div class="salon-result-summary">
+                    <div class="salon-summary-item result-low">
+                      <strong>{{ resultado.bajo }}</strong><span>Riesgo bajo</span>
+                    </div>
+                    <div class="salon-summary-item result-medium">
+                      <strong>{{ resultado.medio }}</strong><span>Riesgo medio</span>
+                    </div>
+                    <div class="salon-summary-item result-high">
+                      <strong>{{ resultado.alto }}</strong><span>Riesgo alto</span>
+                    </div>
+                    <div class="salon-summary-item result-unknown">
+                      <strong>{{ resultado.sin_analizar }}</strong><span>Sin analizar</span>
+                    </div>
+                  </div>
+
+                  <div class="salon-list-heading">
+                    <div><h3>Estudiantes evaluadas</h3><p>Consulta el nivel de riesgo y abre su seguimiento.</p></div>
+                    <span>{{ resultado.resultados.length }} registros</span>
+                  </div>
+
+                  <div class="salon-student-list">
+                    @for (item of resultado.resultados; track item.estudiante_id) {
+                      <div class="salon-student-row">
+                        <div class="salon-student-number">{{ item.numero_orden }}</div>
+                        <div class="salon-student-data">
+                          <strong>{{ item.nombres }} {{ item.apellidos }}</strong>
+                          @if (item.error) {
+                            <small class="salon-student-error">{{ item.error }}</small>
+                          } @else {
+                            <small>Estudiante evaluada</small>
+                          }
+                        </div>
+                        <span class="risk-badge"
+                          [class.risk-low]="item.riesgo === 'Bajo'"
+                          [class.risk-medium]="item.riesgo === 'Medio'"
+                          [class.risk-high]="item.riesgo === 'Alto'"
+                          [class.risk-unknown]="item.riesgo === 'Sin analizar'">
+                          {{ item.riesgo }}
+                        </span>
+                        <button type="button" class="salon-follow-button"
+                          (click)="verSeguimientoResultado(item.estudiante_id)">
+                          Ver seguimiento <span>›</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <p class="salon-disclaimer">Los resultados deben ser revisados por el personal responsable de la institución.</p>
+                  <div class="salon-modal-actions">
+                    <button type="button" class="primary-button" (click)="cerrarResultadosSalon()">Cerrar resultados</button>
+                  </div>
+                </section>
+              </div>
+            }
+
             @if (estudiantesFiltradas.length === 0) {
               <div class="empty-state">No hay estudiantes registradas en esta sección.</div>
             } @else {
@@ -417,8 +495,14 @@
                     @for (item of estudiantesFiltradas; track item.id) {
                       <tr>
                         <td>{{ item.numeroOrden }}</td>
-                        <td><div class="student-name"><div class="student-avatar">{{ item.nombres.charAt(0) }}</div><strong>{{ item.nombres }} {{ item.apellidos }}</strong></div></td>
-                        <td>{{ item.grado }}.º</td><td>{{ item.seccion }}</td>
+                        <td>
+                          <div class="student-name">
+                            <div class="student-avatar">{{ item.nombres.charAt(0) }}</div>
+                            <strong>{{ item.nombres }} {{ item.apellidos }}</strong>
+                          </div>
+                        </td>
+                        <td>{{ item.grado }}.º</td>
+                        <td>{{ item.seccion }}</td>
                         <td><button type="button" class="primary-button small-button" (click)="verSeguimiento(item)">Ver seguimiento</button></td>
                       </tr>
                     }
