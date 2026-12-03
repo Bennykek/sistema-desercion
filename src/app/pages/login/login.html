@@ -1,36 +1,38 @@
+
 <div class="login-page">
   <div class="login-card">
 
-    <div class="login-image">
+    <section class="login-image">
       <div class="image-overlay">
-        <span class="image-label">I.E. Nuestra Señora de Mercedes</span>
+        <span class="image-label">I.E. Nuestra Señora de las Mercedes</span>
         <h2>Educación, compromiso y futuro.</h2>
-        <p>Identificamos el riesgo para acompañar a cada estudiante.</p>
+        <div class="image-line"></div>
       </div>
-    </div>
+    </section>
 
-    <div class="login-content">
-
+    <section class="login-content">
       <div class="login-header">
         <img
-          src="logo-mercedes.png"
+          src="logo-mercedes.svg"
           alt="Logo de la institución"
           class="login-logo"
         >
 
-        <span class="institution">I.E. Nuestra Señora de Mercedes</span>
+        <span class="institution">I.E. Nuestra Señora de las Mercedes</span>
 
         <h1>Sistema de Detección de Riesgo Escolar</h1>
-        <p>Riesgo de Deserción Escolar</p>
+        <p>Acceso al sistema institucional</p>
       </div>
 
       <form class="login-form" (ngSubmit)="iniciarSesion()">
-
         <div class="form-group">
           <label for="password">Contraseña de acceso</label>
 
           <div class="password-container">
-            <span class="password-icon" aria-hidden="true">🔒</span>
+            <svg class="password-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
 
             <input
               id="password"
@@ -47,6 +49,7 @@
               type="button"
               class="toggle-password"
               (click)="mostrarPassword = !mostrarPassword"
+              [disabled]="cargando"
             >
               {{ mostrarPassword ? 'Ocultar' : 'Mostrar' }}
             </button>
@@ -55,6 +58,7 @@
 
         @if (error) {
           <div class="error-message" role="alert">
+            <span class="error-icon">!</span>
             {{ error }}
           </div>
         }
@@ -64,16 +68,11 @@
           class="login-button"
           [disabled]="cargando"
         >
-          {{ cargando ? 'Verificando...' : 'Iniciar sesión' }}
-          <span aria-hidden="true">→</span>
+          <span>{{ cargando ? 'Verificando...' : 'Iniciar sesión' }}</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
         </button>
-
       </form>
+    </section>
 
-      <p class="login-footer">
-        Acceso exclusivo para usuarios autorizados
-      </p>
-
-    </div>
   </div>
 </div>

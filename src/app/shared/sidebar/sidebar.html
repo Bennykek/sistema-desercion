@@ -1,40 +1,110 @@
 
-<aside class="sidebar">
+<aside class="sidebar" [class.collapsed]="colapsado">
   <div class="sidebar-header">
-    <img src="logo-mercedes.png" alt="Logo de la institución">
+    <button
+      type="button"
+      class="toggle-button"
+      (click)="alternarSidebar()"
+      [attr.aria-label]="colapsado ? 'Mostrar menú' : 'Ocultar menú'"
+      [title]="colapsado ? 'Mostrar menú' : 'Ocultar menú'">
+      <span>{{ colapsado ? '›' : '‹' }}</span>
+    </button>
 
-    <h2>
-      Sistema de detección de
-      <span>Riesgo Escolar</span>
-    </h2>
+    <img class="sidebar-logo" src="logo-mercedes.svg" alt="Logo de la institución">
+
+    @if (!colapsado) {
+      <h2>
+        Sistema de detección de
+        <span>Riesgo Escolar</span>
+      </h2>
+      <span class="sidebar-subtitle">I.E. Nuestra Señora de Mercedes</span>
+    }
   </div>
 
-  <nav class="sidebar-menu">
-    <button type="button" class="menu-item" (click)="irInicio()">
-      <img src="inicioicono.webp" alt="" class="menu-icon">
-      <span>Inicio</span>
+  <nav class="sidebar-menu" aria-label="Menú principal">
+    @if (!colapsado) {
+      <span class="menu-heading">MENÚ PRINCIPAL</span>
+    }
+
+    <button type="button" class="menu-item" (click)="irInicio()" title="Inicio">
+      <span class="menu-icon-container">
+        <img src="inicioicono.webp" alt="" class="menu-icon">
+      </span>
+      @if (!colapsado) {
+        <span>Inicio</span>
+        <span class="menu-arrow">›</span>
+      }
     </button>
 
-    <button type="button" class="menu-item" (click)="irEstudiantes()">
-      <img src="estudiantesicono.webp" alt="" class="menu-icon">
-      <span>Estudiantes</span>
+    <button type="button" class="menu-item" (click)="irEstudiantes()" title="Estudiantes">
+      <span class="menu-icon-container">
+        <img src="estudiantesicono.webp" alt="" class="menu-icon">
+      </span>
+      @if (!colapsado) {
+        <span>Estudiantes</span>
+        <span class="menu-arrow">›</span>
+      }
     </button>
 
-    <button type="button" class="menu-item" (click)="irSeguimiento()">
-      <img src="seguimientosicono.webp" alt="" class="menu-icon">
-      <span>Seguimiento</span>
+    <button type="button" class="menu-item" (click)="irSeguimiento()" title="Seguimiento">
+      <span class="menu-icon-container">
+        <img src="seguimientosicono.webp" alt="" class="menu-icon">
+      </span>
+      @if (!colapsado) {
+        <span>Seguimiento</span>
+        <span class="menu-arrow">›</span>
+      }
     </button>
 
-    <button type="button" class="menu-item" (click)="irCursos()">
-      <img src="cursosicono.webp" alt="" class="menu-icon">
-      <span>Cursos</span>
+    <button type="button" class="menu-item" (click)="irCursos()" title="Cursos">
+      <span class="menu-icon-container">
+        <img src="cursosicono.webp" alt="" class="menu-icon">
+      </span>
+      @if (!colapsado) {
+        <span>Cursos</span>
+        <span class="menu-arrow">›</span>
+      }
     </button>
   </nav>
 
   <div class="sidebar-footer">
-    <button type="button" class="logout-item" (click)="cerrarSesion()">
+    <div class="footer-divider"></div>
+
+    <button type="button" class="logout-item" (click)="abrirConfirmacion()" title="Cerrar sesión">
       <span class="logout-icon" aria-hidden="true">↪</span>
-      <span>Cerrar sesión</span>
+      @if (!colapsado) {
+        <span>Cerrar sesión</span>
+      }
     </button>
+
+    @if (!colapsado) {
+
+    }
   </div>
 </aside>
+
+@if (mostrarConfirmacion) {
+  <div class="modal-overlay" (click)="cancelarCierre()">
+    <section
+      class="confirm-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      (click)="$event.stopPropagation()">
+
+      <div class="confirm-icon">!</div>
+
+      <h3 id="confirm-title">¿Cerrar sesión?</h3>
+      <p>¿Estás segura de que deseas salir del sistema?</p>
+
+      <div class="confirm-actions">
+        <button type="button" class="cancel-button" (click)="cancelarCierre()">
+          Cancelar
+        </button>
+        <button type="button" class="confirm-button" (click)="confirmarCierre()">
+          Sí, cerrar sesión
+        </button>
+      </div>
+    </section>
+  </div>
+}

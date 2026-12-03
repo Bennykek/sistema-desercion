@@ -13,6 +13,7 @@
         </div>
 
         <button
+          type="button"
           class="refresh-button"
           (click)="cargarEstadisticas()"
           [disabled]="cargando">
@@ -23,6 +24,8 @@
           {{ cargando ? 'Actualizando...' : 'Actualizar datos' }}
         </button>
       </header>
+
+      <!-- FILTROS Y DESCARGAS -->
 
       <section class="filters-section">
         <div class="filter-title">
@@ -52,12 +55,32 @@
 
         <div class="filter-control">
           <label for="seccion">Sección</label>
-          <select id="seccion" [(ngModel)]="seccionSeleccionada">
+          <select
+            id="seccion"
+            [(ngModel)]="seccionSeleccionada">
             <option value="Todas">Todas las secciones</option>
             @for (seccion of secciones; track seccion) {
               <option [value]="seccion">{{ seccion }}</option>
             }
           </select>
+        </div>
+
+        <div class="report-buttons">
+          <button
+            type="button"
+            class="refresh-button"
+            (click)="descargarReporteEstudiantes()"
+            [disabled]="!filtrosCompletos || cargando || totalEstudiantes === 0">
+            Descargar estudiantes
+          </button>
+
+          <button
+            type="button"
+            class="refresh-button"
+            (click)="descargarReporteAlertas()"
+            [disabled]="!filtrosCompletos || cargando || alertas.length === 0">
+            Descargar alertas
+          </button>
         </div>
       </section>
 
@@ -322,8 +345,8 @@
               </div>
 
               <button
-                class="toggle-attendance"
                 type="button"
+                class="toggle-attendance"
                 (click)="alternarAsistencia()"
                 [class.active]="mostrarAsistenciaEnGraficos"
                 [attr.aria-pressed]="mostrarAsistenciaEnGraficos">
@@ -574,6 +597,8 @@
       }
     </div>
   </main>
+
+  <!-- BOTÓN DE AYUDA -->
 
   <a
     class="help-button"

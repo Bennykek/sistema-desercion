@@ -9,6 +9,7 @@ import { Sidebar } from '../../shared/sidebar/sidebar';
 import { EstudiantesService, Estudiante } from '../../services/estudiantes';
 import { AsistenciasService, Asistencia } from '../../services/asistencias';
 import { NotasService, Nota } from '../../services/notas';
+import { ReportesPdfService } from '../../services/reportes-pdf';
 
 interface DatosEstudiante {
   estudiante: Estudiante;
@@ -43,6 +44,7 @@ export class Inicio implements OnInit {
     private estudiantesService: EstudiantesService,
     private asistenciasService: AsistenciasService,
     private notasService: NotasService,
+    private reportesPdf: ReportesPdfService,
     private cd: ChangeDetectorRef
   ) {}
 
@@ -98,6 +100,8 @@ export class Inicio implements OnInit {
     this.cd.markForCheck();
   }
 
+  // FILTROS
+
   get estudiantesFiltrados(): Estudiante[] {
     return this.registros
       .map(r => r.estudiante)
@@ -130,7 +134,12 @@ export class Inicio implements OnInit {
     this.seccionSeleccionada = 'Todas';
   }
 
-normalizar(texto: string | null | undefined): string {
+  get filtrosCompletos(): boolean {
+    return this.gradoSeleccionado !== 'Todos' &&
+      this.seccionSeleccionada !== 'Todas';
+  }
+
+  normalizar(texto: string | null | undefined): string {
     return (texto || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -143,6 +152,8 @@ normalizar(texto: string | null | undefined): string {
       this.normalizar(e.riesgo).includes(tipo)
     ).length;
   }
+
+  // INDICADORES DE ESTUDIANTES
 
   get totalEstudiantes(): number {
     return this.estudiantesFiltrados.length;
@@ -334,7 +345,7 @@ normalizar(texto: string | null | undefined): string {
       .sort((a, b) => a.promedio - b.promedio);
   }
 
-  // COORDENADAS DE LA LÍNEA DE ASISTENCIA EN LOS GRÁFICOS
+  // COORDENADAS DE LOS GRÁFICOS
 
   puntosAsistencia(grupos: Rendimiento[]): string {
     if (!grupos.length) return '';
@@ -358,5 +369,31 @@ normalizar(texto: string | null | undefined): string {
 
   alternarAsistencia(): void {
     this.mostrarAsistenciaEnGraficos = !this.mostrarAsistenciaEnGraficos;
+  }
+
+  // REPORTES PDF
+
+  descargarReporteEstudiantes(): void {
+    if (
+      !this.filtrosCompletos ||
+      this.cargando ||
+      !this.estudiantesFiltrados.length
+    ) {
+      return;
+    }
+
+    this.reportesPdf.exportarEstudiantes(this.estudiantesFiltrados);
+  }
+
+  descargarReporteAlertas(): void {
+    if (
+      !this.filtrosCompletos ||
+      this.cargando ||
+      !this.alertas.length
+    ) {
+      return;
+    }
+
+    this.reportesPdf.exportarAlertas(this.estudiantesFiltrados);
   }
 }

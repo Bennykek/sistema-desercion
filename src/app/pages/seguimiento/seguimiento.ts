@@ -1,4 +1,3 @@
-
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +12,7 @@ import {
 } from '../../services/estudiantes';
 import { Nota, NotasService } from '../../services/notas';
 import { Observacion, ObservacionesService } from '../../services/observaciones';
+import { ReportesPdfService } from '../../services/reportes-pdf';
 import { Sidebar } from '../../shared/sidebar/sidebar';
 
 @Component({
@@ -71,6 +71,8 @@ export class Seguimiento implements OnInit {
   errorObservaciones = '';
   mensajeObservaciones = '';
 
+  generandoReporteIntegral = false;
+
   confirmacionAbierta = false;
   eliminandoRegistro = false;
   tipoEliminacion: 'asistencia' | 'nota' | 'observacion' | null = null;
@@ -86,6 +88,7 @@ export class Seguimiento implements OnInit {
     private notasService: NotasService,
     private cursosService: CursosService,
     private observacionesService: ObservacionesService,
+    private reportesPdf: ReportesPdfService,
     private cdr: ChangeDetectorRef,
     private ngZone: NgZone
   ) {}
@@ -746,6 +749,50 @@ export class Seguimiento implements OnInit {
         console.error('Error al eliminar observación:', error);
         this.errorObservaciones = 'No se pudo eliminar la observación.';
         this.finalizarEliminacion();
+      }
+    });
+  }
+
+  // REPORTES PDF
+
+  descargarReporteAsistencia(): void {
+    if (!this.estudianteSeleccionada || this.cargandoAsistencias) return;
+
+    this.reportesPdf.exportarAsistencia(
+      this.estudianteSeleccionada,
+      this.asistencias
+    );
+  }
+
+  descargarReporteIntegral(): void {
+    if (
+      !this.estudianteSeleccionada ||
+      this.estudianteId === null ||
+      this.generandoReporteIntegral
+    ) return;
+
+    this.generandoReporteIntegral = true;
+    this.errorNotas = '';
+    this.actualizarVista();
+
+    this.notasService.obtenerTodasLasNotas(this.estudianteId).subscribe({
+      next: todasLasNotas => {
+        this.reportesPdf.exportarReporteIntegral(
+          this.estudianteSeleccionada!,
+          this.asistencias,
+          todasLasNotas,
+          this.observaciones,
+          this.cursos
+        );
+
+        this.generandoReporteIntegral = false;
+        this.actualizarVista();
+      },
+      error: error => {
+        console.error('Error al obtener todas las notas:', error);
+        this.errorNotas = 'No se pudieron obtener todas las calificaciones para generar el reporte.';
+        this.generandoReporteIntegral = false;
+        this.actualizarVista();
       }
     });
   }

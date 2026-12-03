@@ -9,7 +9,14 @@ import { Router } from '@angular/router';
   styleUrl: './sidebar.scss'
 })
 export class Sidebar {
+  colapsado = false;
+  mostrarConfirmacion = false;
+
   constructor(private router: Router) {}
+
+  alternarSidebar(): void {
+    this.colapsado = !this.colapsado;
+  }
 
   irInicio(): void {
     this.router.navigate(['/inicio']);
@@ -27,8 +34,17 @@ export class Sidebar {
     this.router.navigate(['/cursos']);
   }
 
-  cerrarSesion(): void {
+  abrirConfirmacion(): void {
+    this.mostrarConfirmacion = true;
+  }
+
+  cancelarCierre(): void {
+    this.mostrarConfirmacion = false;
+  }
+
+  confirmarCierre(): void {
     sessionStorage.removeItem('token');
+    this.mostrarConfirmacion = false;
     this.router.navigate(['/login']);
   }
 }
